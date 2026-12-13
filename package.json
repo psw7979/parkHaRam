@@ -1,0 +1,15 @@
+{
+  "name": "yutnori-3d-realtime",
+  "version": "1.0.0",
+  "description": "눈꽃마을 3D 멀티 윷놀이 실시간 서버",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
