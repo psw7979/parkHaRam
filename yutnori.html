@@ -176,1889 +176,8 @@
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
       z-index: 2;
-    }
-    .node.corner {
-      width: 42px; height: 42px; margin-left: -21px; margin-top: -21px;
-      background: #fef08a; border-color: #d97706; font-size: 0.68rem;
-    }
-    .node.center {
-      width: 48px; height: 48px; margin-left: -24px; margin-top: -24px;
-      background: #fde047; border-color: #b45309; font-size: 0.82rem;
-    }
-    .node.bomb-trapped {
-      background: #fee2e2; border-color: #dc2626;
-      box-shadow: 0 0 12px rgba(220, 38, 38, 0.7);
-    }
-    .node.bomb-trapped::after {
-      content: '💣'; position: absolute; top: -12px; right: -8px; font-size: 0.85rem;
-    }
-    .board-piece {
-      position: absolute;
-      width: 28px; height: 28px;
-      margin-left: -14px; margin-top: -14px;
-      border-radius: 50%;
-      border: 2.5px solid #ffffff;
-      color: #ffffff;
-      font-size: 0.72rem; font-weight: 900;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45);
-      z-index: 5; cursor: pointer;
-      transition: left 0.25s ease, top 0.25s ease, transform 0.15s ease;
-    }
-    .board-piece.selectable {
-      animation: piecePulse 0.9s infinite alternate;
-      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.8), 0 6px 12px rgba(0, 0, 0, 0.5);
-    }
-    @keyframes piecePulse {
-      from { transform: scale(1); }
-      to { transform: scale(1.18); }
-    }
-
-    /* 판 아래 대기실 말 표시 영역 */
-    #staging-dock {
-      margin-top: 10px;
-      width: 100%;
-      max-width: 560px;
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      border-radius: 12px;
-      padding: 7px 10px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    .staging-team-group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      background: rgba(30, 41, 59, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 999px;
-      padding: 3px 8px;
-      font-size: 0.72rem;
-      font-weight: 700;
-    }
-    .staging-team-group.active-turn {
-      border-color: #fde047;
-      box-shadow: 0 0 10px rgba(253, 224, 71, 0.25);
-    }
-    .staging-piece-token {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 2px solid #ffffff;
-      color: #ffffff;
-      font-size: 0.68rem;
-      font-weight: 900;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-    }
-    .staging-piece-token.can-launch {
-      animation: piecePulse 0.9s infinite alternate;
-      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.85);
-    }
-    .staging-piece-token.done {
-      opacity: 0.35;
-      cursor: default;
-    }
-
-    #turn-guide {
-      margin-top: 8px;
-      background: rgba(15, 23, 42, 0.82);
-      border: 1px solid rgba(125, 211, 252, 0.35);
-      color: #e0f2fe;
-      padding: 7px 14px; border-radius: 999px;
-      font-size: 0.82rem; font-weight: 800;
-      text-align: center;
-    }
-
-    /* 우측 컨트롤 + 채팅 + 로그 패널 */
-    #right-panel {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 16px; padding: 10px;
-      display: flex; flex-direction: column; gap: 8px;
-      min-height: 0; overflow-y: auto;
-    }
-    .yut-box {
-      background: rgba(30, 41, 59, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 12px; padding: 10px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .turn-header { display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; font-weight: 900; }
-    .yut-sticks-3d {
-      height: 56px;
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-      background: rgba(15, 23, 42, 0.6); border-radius: 10px; padding: 6px;
-    }
-    .yut-stick {
-      width: 22px; height: 50px; border-radius: 6px;
-      background: linear-gradient(180deg, #fde68a, #d97706);
-      border: 1.5px solid #fef3c7;
-      color: #451a03; font-size: 0.72rem; font-weight: 900;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
-    }
-    .yut-stick.flat {
-      background: linear-gradient(180deg, #fffbeb, #fde047);
-      border-color: #ffffff;
-    }
-    .gauge-wrap { display: flex; flex-direction: column; gap: 4px; }
-    .gauge-bar {
-      position: relative; height: 14px; border-radius: 999px;
-      background: linear-gradient(90deg, #1e293b 0%, #334155 38%, #facc15 38%, #f59e0b 62%, #334155 62%, #1e293b 100%);
-      border: 1px solid rgba(255,255,255,0.25); overflow: hidden;
-    }
-    #gauge-cursor {
-      position: absolute; top: 0; bottom: 0; width: 6px; left: 0%;
-      background: #ffffff; box-shadow: 0 0 8px #fff; border-radius: 3px;
-    }
-    .gauge-hint { font-size: 0.7rem; color: #fde68a; text-align: center; font-weight: 700; }
-    .pending-moves { display: flex; flex-wrap: wrap; gap: 6px; min-height: 24px; }
-    .move-badge {
-      padding: 4px 10px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.2); border: 1.5px solid #38bdf8;
-      color: #e0f2fe; font-size: 0.76rem; font-weight: 800; cursor: pointer;
-    }
-    .move-badge.selected { border-color: #fde047; background: rgba(250, 204, 21, 0.28); box-shadow: 0 0 10px rgba(253, 224, 71, 0.6); }
-    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-
-    /* 실시간 채팅창 */
-    .chat-box-wrapper {
-      display: flex; flex-direction: column;
-      background: rgba(0, 0, 0, 0.4);
-      border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 8px; height: 175px; flex-shrink: 0;
-    }
-    .chat-header { font-size: 0.8rem; font-weight: 800; color: #7dd3fc; margin-bottom: 4px; display: flex; justify-content: space-between; }
-    .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; user-select: text; }
-    .chat-msg { background: rgba(255, 255, 255, 0.08); padding: 4px 8px; border-radius: 8px; line-height: 1.35; word-break: break-word; }
-    .chat-msg .sender { font-weight: 800; margin-right: 5px; }
-    .chat-msg.system { color: #fde68a; background: rgba(245, 158, 11, 0.12); font-size: 0.75rem; }
-    .chat-input-row { display: flex; gap: 5px; margin-top: 6px; }
-    .chat-input-row input {
-      flex: 1; background: #0f172a; border: 1px solid #475569; color: #fff;
-      border-radius: 8px; padding: 6px 9px; font-size: 16px; outline: none;
-    }
-
-    /* 경기 로그창 */
-    .log-section-wrap { display: flex; flex-direction: column; flex: 1; min-height: 90px; gap: 4px; }
-    .log-box {
-      flex: 1; min-height: 80px; background: rgba(0, 0, 0, 0.35);
-      border-radius: 10px; padding: 8px; font-size: 0.78rem; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 4px;
-    }
-    .log-item { padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,0.05); line-height: 1.3; }
-
-    /* 모바일 전용 탭 전환 바 */
-    .mobile-nav-tabs { display: none; }
-
-    @media (max-width: 900px) {
-      header h1 span.title-text { display: none; }
-      header h1::after { content: '3D 윷놀이'; }
-      main {
-        display: flex;
-        flex-direction: column;
-        padding: 6px;
-        gap: 6px;
-        overflow: hidden;
-      }
-      .board-stage {
-        flex: 0 0 46dvh;
-        min-height: 260px;
-        padding: 4px;
-      }
-      .board-3d-wrapper {
-        width: min(30dvh, 66vw);
-        height: min(30dvh, 66vw);
-      }
-      .node { width: 24px; height: 24px; margin-left: -12px; margin-top: -12px; font-size: 0.6rem; }
-      .node.corner { width: 28px; height: 28px; margin-left: -14px; margin-top: -14px; font-size: 0.58rem; }
-      .node.center { width: 32px; height: 32px; margin-left: -16px; margin-top: -16px; font-size: 0.7rem; }
-      .board-piece { width: 20px; height: 20px; margin-left: -10px; margin-top: -10px; font-size: 0.62rem; }
-      #staging-dock { margin-top: 6px; padding: 5px 6px; gap: 5px; }
-      .staging-piece-token { width: 18px; height: 18px; font-size: 0.6rem; }
-      #turn-guide { margin-top: 6px; font-size: 0.76rem; }
-      .mobile-nav-tabs {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 5px;
-        flex-shrink: 0;
-      }
-      .m-tab-btn {
-        background: rgba(15, 23, 42, 0.85);
-        color: #94a3b8;
-        border: 1px solid rgba(255,255,255,0.15);
-        padding: 7px 4px;
-        font-size: 0.78rem;
-        border-radius: 8px;
-      }
-      .m-tab-btn.active {
-        background: #0284c7;
-        color: #fff;
-        border-color: #38bdf8;
-      }
-      #right-panel {
-        flex: 1;
-        padding: 8px;
-        gap: 6px;
-        overflow-y: auto;
-      }
-      .yut-box { padding: 8px; }
-      .yut-sticks-3d { height: 48px; margin: 2px 0; }
-      .yut-stick { width: 18px; height: 44px; font-size: 0.65rem; }
-      #teams-panel { display: none; flex: 1; padding: 8px; }
-      body.m-view-teams #teams-panel { display: flex; }
-      body.m-view-teams #right-panel { display: none; }
-      body.m-view-play .chat-box-wrapper,
-      body.m-view-play .log-section-wrap { display: none; }
-      body.m-view-chat .yut-box,
-      body.m-view-chat .log-section-wrap { display: none; }
-      body.m-view-chat .chat-box-wrapper { display: flex; height: 100%; flex: 1; }
-    }
-
-    /* 멀티 로비 모달 */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.9);
-      backdrop-filter: blur(6px); z-index: 100; display: none; align-items: center; justify-content: center;
-      padding: 12px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #1e293b; border: 2px solid #38bdf8; border-radius: 18px;
-      padding: 18px; width: min(480px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,0.8);
-      display: flex; flex-direction: column; gap: 12px; max-height: 92dvh; overflow-y: auto;
-    }
-    .modal-header-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .modal h2 { color: #38bdf8; font-size: 1.15rem; }
-    .btn-close-modal { padding: 4px 9px; font-size: 0.78rem; background: #0f172a; }
-    .lobby-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .lobby-tab { padding: 10px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; border-radius: 10px; font-weight: 800; }
-    .lobby-tab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
-    .lobby-section { display: flex; flex-direction: column; gap: 10px; }
-    .lock-card {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1.5px solid rgba(251, 191, 36, 0.55);
-      border-radius: 12px; padding: 14px;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    .lock-title { font-size: 0.95rem; font-weight: 900; color: #fde047; }
-    .lock-desc { font-size: 0.8rem; color: #cbd5e1; line-height: 1.45; }
-    .lock-input-row { display: flex; gap: 8px; }
-    .lock-input-row input {
-      flex: 1; background: #1e293b; color: #fff; border: 1px solid #64748b;
-      padding: 8px 10px; border-radius: 8px; font-size: 16px; letter-spacing: 1.5px;
-    }
-    .lock-error { font-size: 0.78rem; color: #fca5a5; font-weight: 700; min-height: 18px; }
-    .form-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; }
-    .form-row input, .form-row select {
-      background: #0f172a; color: #fff; border: 1px solid #475569;
-      padding: 8px 10px; border-radius: 8px; width: 185px; font-size: 16px;
-    }
-    .code-box {
-      display: flex; align-items: center; justify-content: space-between;
-      background: #0f172a; border: 1px solid #38bdf8; border-radius: 10px; padding: 8px 12px;
-    }
-    .code-val { font-size: 1rem; font-weight: 900; color: #7dd3fc; letter-spacing: 1px; }
-    .secret-hint { background: rgba(245, 158, 11, 0.14); border: 1px dashed rgba(245, 158, 11, 0.5); color: #fde68a; font-size: 0.76rem; padding: 8px; border-radius: 8px; line-height: 1.4; }
-    .player-list-box { background: #0f172a; border-radius: 10px; padding: 10px; border: 1px solid #334155; font-size: 0.82rem; line-height: 1.5; }
-    .helper-note { font-size: 0.76rem; color: #94a3b8; text-align: center; line-height: 1.4; }
-
-    #toast-banner {
-      position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-20px);
-      background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff;
-      padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 0.88rem;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 120; opacity: 0; pointer-events: none; transition: all 0.3s ease;
-      white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
-    }
-    #toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  </style>
-</head>
-<body class="m-view-play">
-  <canvas id="snow-canvas"></canvas>
-
-  <header>
-    <h1>❄️ <span class="title-text">눈꽃마을 3D 멀티 윷놀이</span></h1>
-    <div class="header-actions">
-      <span id="header-room-badge" class="room-badge" title="클릭하여 방 코드 복사">서버 연결 중...</span>
-      <button id="btn-camera">🎥 시점</button>
-      <button id="btn-sound">🔊 소리</button>
-      <button id="btn-open-lobby" class="btn-primary">🌐 방 설정</button>
-    </div>
-  </header>
-
-  <div id="toast-banner">알림</div>
-
-  <main>
-    <aside id="teams-panel">
-      <div class="panel-title">🏆 참가 팀 현황 (최대 아이템 <span id="max-item-display">3</span>개)</div>
-      <div id="team-list"></div>
-    </aside>
-
-    <section class="board-stage">
-      <div class="board-3d-wrapper">
-        <div id="board-3d" class="board-3d">
-          <svg class="board-lines" viewBox="0 0 100 100">
-            <rect x="10" y="10" width="80" height="80" fill="none" stroke="#0284c7" stroke-width="1.4" />
-            <line x1="90" y1="10" x2="10" y2="90" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="2.5 2" />
-            <line x1="10" y1="10" x2="90" y2="90" stroke="#0284c7" stroke-width="1.2" stroke-dasharray="2.5 2" />
-          </svg>
-          <div id="nodes-layer"></div>
-          <div id="pieces-layer"></div>
-        </div>
-      </div>
-
-      <div id="staging-dock"></div>
-      <div id="turn-guide">서버 방에 참여하거나 방장으로 방을 열어 주세요!</div>
-    </section>
-
-    <div class="mobile-nav-tabs">
-      <button id="mtab-play" class="m-tab-btn active">🎲 윷 던지기</button>
-      <button id="mtab-teams" class="m-tab-btn">🎒 팀·아이템</button>
-      <button id="mtab-chat" class="m-tab-btn">💬 채팅·로그</button>
-    </div>
-
-    <aside id="right-panel">
-      <div class="yut-box">
-        <div class="turn-header">
-          <span id="current-turn-title">대기 중</span>
-        </div>
-
-        <div class="yut-sticks-3d">
-          <div class="yut-stick">✕<br/>✕<br/>✕</div>
-          <div class="yut-stick">✕<br/>✕<br/>✕</div>
-          <div class="yut-stick">✕<br/>✕<br/>✕</div>
-          <div class="yut-stick">뒤도</div>
-        </div>
-
-        <div class="gauge-wrap">
-          <div class="gauge-bar">
-            <div id="gauge-cursor"></div>
-          </div>
-          <div class="gauge-hint">🎯 노란 구간 타이밍에 던지면 아이템 확률 UP!</div>
-        </div>
-
-        <div id="pending-moves" class="pending-moves"></div>
-
-        <div class="action-row">
-          <button id="btn-throw" class="btn-accent" disabled>🎲 윷 던지기</button>
-          <button id="btn-new-piece" class="btn-primary" disabled>♟️ 새 말 출발</button>
-        </div>
-      </div>
-
-      <div class="chat-box-wrapper">
-        <div class="chat-header">
-          <span>💬 실시간 참가자 채팅</span>
-          <span id="chat-online-count">온라인</span>
-        </div>
-        <div id="chat-messages" class="chat-messages">
-          <div class="chat-msg system">💬 서버 방에 접속한 노트북·스마트폰 참가자와 실시간으로 대화할 수 있습니다!</div>
-        </div>
-        <div class="chat-input-row">
-          <input id="chat-input" type="text" placeholder="메시지 입력..." maxlength="150" />
-          <button id="btn-send-chat" class="btn-primary">전송</button>
-        </div>
-      </div>
-
-      <div class="log-section-wrap">
-        <div class="panel-title">📜 실시간 경기 중계 로그</div>
-        <div id="log-box" class="log-box"></div>
-      </div>
-    </aside>
-  </main>
-
-  <div id="lobby-modal" class="modal-backdrop open">
-    <div class="modal">
-      <div class="modal-header-row">
-        <h2>🌐 서버 호스팅 멀티 윷놀이 로비</h2>
-        <button id="btn-close-lobby" type="button" class="btn-close-modal" style="display: none;">닫기</button>
-      </div>
-
-      <div class="lobby-tabs">
-        <button id="tab-host" class="lobby-tab">👑 방 만들기 (방장)</button>
-        <button id="tab-join" class="lobby-tab active">🚪 방 코드로 참여</button>
-      </div>
-
-      <div id="host-section" class="lobby-section" style="display: none;">
-        <div id="host-lock-box" class="lock-card">
-          <div class="lock-title">🔒 방장 기능 잠금됨</div>
-          <div class="lock-desc">방 생성 및 게임 시작은 방장 비밀번호를 입력해야 열립니다. 노트북·스마트폰 참가자는 옆의 <strong>방 코드로 참여</strong> 탭을 이용해 주세요.</div>
-          <div class="lock-input-row">
-            <input id="host-password-input" type="password" inputmode="numeric" placeholder="방장 비밀번호 입력" maxlength="20" autocomplete="off" />
-            <button id="btn-unlock-host" type="button" class="btn-accent">잠금 해제</button>
-          </div>
-          <div id="host-lock-error" class="lock-error"></div>
-        </div>
-
-        <div id="host-controls-box" class="lobby-section" style="display: none;">
-          <div class="form-row">
-            <span>내 방 코드</span>
-            <div class="code-box" style="width: 185px;">
-              <span id="my-room-code" class="code-val">생성중...</span>
-              <button id="btn-copy-code" type="button">복사</button>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <label for="host-nickname">방장 닉네임</label>
-            <input id="host-nickname" type="text" value="👑 방장" maxlength="20" />
-          </div>
-
-          <div class="form-row">
-            <label for="host-team-select">방장 조종 팀</label>
-            <select id="host-team-select">
-              <option value="ALL" selected>전체 팀 조종 (진행자/공용)</option>
-              <option value="0">1팀 조종</option>
-              <option value="1">2팀 조종</option>
-              <option value="2">3팀 조종</option>
-              <option value="3">4팀 조종</option>
-            </select>
-          </div>
-
-          <div class="form-row">
-            <label for="set-team-count">참가 팀 수 (2~4팀)</label>
-            <select id="set-team-count">
-              <option value="2">2팀</option>
-              <option value="3">3팀</option>
-              <option value="4" selected>4팀</option>
-            </select>
-          </div>
-
-          <div class="form-row">
-            <label for="set-piece-count">팀당 말 개수 (2~4개)</label>
-            <select id="set-piece-count">
-              <option value="2">2개</option>
-              <option value="3" selected>3개</option>
-              <option value="4">4개</option>
-            </select>
-          </div>
-
-          <div class="form-row">
-            <label for="set-max-items">최대 아이템 보유 수</label>
-            <select id="set-max-items">
-              <option value="2">2개</option>
-              <option value="3" selected>3개</option>
-              <option value="4">4개</option>
-            </select>
-          </div>
-
-          <div id="team-names-inputs" class="lobby-section"></div>
-
-          <div class="secret-hint">
-            💡 비밀 코드: 팀 이름 뒤에 입력 시 보너스 아이템 지급 (기본 0개)<br/>
-            • @item (랜덤 2개) | @full (가득) | @bomb (폭탄 2개) | @warp (워프+교환)
-          </div>
-
-          <div class="player-list-box">
-            <div>📡 서버에 접속 중인 참가자:</div>
-            <div id="connected-peers-list">서버 방 대기 중...</div>
-          </div>
-
-          <button id="btn-start-multi" class="btn-accent" style="padding: 11px; font-size: 0.95rem;">🚀 게임 시작하기!</button>
-        </div>
-      </div>
-
-      <div id="join-section" class="lobby-section">
-        <div class="form-row">
-          <label for="join-code-input">참여할 방 코드</label>
-          <input id="join-code-input" type="text" placeholder="예: YUT7K2P" maxlength="12" style="text-transform: uppercase;" />
-        </div>
-
-        <div class="form-row">
-          <label for="join-team-select">내가 맡을 팀</label>
-          <select id="join-team-select">
-            <option value="0">1팀</option>
-            <option value="1" selected>2팀</option>
-            <option value="2">3팀</option>
-            <option value="3">4팀</option>
-          </select>
-        </div>
-
-        <div class="form-row">
-          <label for="join-nickname">내 닉네임 / 팀명</label>
-          <input id="join-nickname" type="text" placeholder="예: 노트북 참가자" maxlength="20" />
-        </div>
-
-        <button id="btn-join-room" class="btn-primary" style="padding: 11px; font-size: 0.95rem;">🔗 서버 방에 접속하기</button>
-        <div id="join-status-msg" class="helper-note">서버에서 열린 방 코드를 입력해 주세요.</div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    /* =========================================================
-       1. 사운드 효과 (Web Audio API)
-       ========================================================= */
-    var soundEnabled = true;
-    var audioCtx = null;
-    function playTone(freq, type, duration, gainVal) {
-      if (!soundEnabled) return;
-      type = type || 'sine';
-      duration = duration || 0.15;
-      gainVal = gainVal || 0.15;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        var osc = audioCtx.createOscillator();
-        var gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
-    }
-    var SFX = {
-      throw: function() { playTone(260, 'triangle', 0.12); setTimeout(function() { playTone(380, 'triangle', 0.15); }, 90); },
-      move: function() { playTone(520, 'sine', 0.1, 0.12); },
-      capture: function() { playTone(440, 'square', 0.1); setTimeout(function() { playTone(660, 'square', 0.2); }, 100); },
-      item: function() { playTone(587, 'sine', 0.1); setTimeout(function() { playTone(880, 'sine', 0.25); }, 110); },
-      secret: function() { [523, 659, 784, 1046, 1318].forEach(function(f, i) { setTimeout(function() { playTone(f, 'triangle', 0.16); }, i * 80); }); },
-      chat: function() { playTone(740, 'sine', 0.08, 0.08); },
-      bomb: function() { playTone(110, 'sawtooth', 0.4, 0.25); },
-      win: function() { [523, 659, 784, 1046].forEach(function(f, i) { setTimeout(function() { playTone(f, 'triangle', 0.25); }, i * 120); }); }
-    };
-
-    /* =========================================================
-       2. 모바일 탭 전환 제어
-       ========================================================= */
-    function setMobileTab(mode) {
-      document.body.classList.remove('m-view-play', 'm-view-teams', 'm-view-chat');
-      document.body.classList.add('m-view-' + mode);
-      document.querySelectorAll('.m-tab-btn').forEach(function(b) { b.classList.remove('active'); });
-      document.getElementById('mtab-' + mode).classList.add('active');
-    }
-    document.getElementById('mtab-play').onclick = function() { setMobileTab('play'); };
-    document.getElementById('mtab-teams').onclick = function() { setMobileTab('teams'); };
-    document.getElementById('mtab-chat').onclick = function() { setMobileTab('chat'); };
-
-    /* =========================================================
-       3. 서버 호스트 연동 WebSocket 클라이언트
-       ========================================================= */
-    var RELAY_WS_URL = (function() {
-      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-        var proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        return proto + '//' + window.location.host;
-      }
-      return 'ws://localhost:3000';
-    })();
-
-    var HOST_PASSCODE = '1042404';
-    var hostUnlocked = false;
-    var TEAM_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'];
-    var isHost = false;
-    var hostConnected = false;
-    var myRoomCode = '';
-    var myAssignedTeam = 1;
-    var myNickname = '참가자';
-    var connectedPeers = [];
-
-    var wsClient = null;
-    var pendingWsMessages = [];
-    var joinTimeoutId = null;
-
-    function updateServerHeaderBadge(connected) {
-      var badge = document.getElementById('header-room-badge');
-      if (myRoomCode) {
-        badge.textContent = isHost ? ('방: ' + myRoomCode) : (myRoomCode + ' (' + (myAssignedTeam + 1) + '팀)');
-      } else {
-        badge.textContent = connected ? '서버 연결됨' : '서버 연결 중...';
-      }
-    }
-
-    function sendNetworkMessage(payload) {
-      if (wsClient && wsClient.readyState === WebSocket.OPEN) {
-        wsClient.send(JSON.stringify(payload));
-        return true;
-      }
-      if (wsClient && wsClient.readyState === WebSocket.CONNECTING) {
-        pendingWsMessages.push(payload);
-        return true;
-      }
-      ensureSocketConnection(function(ok) {
-        if (ok && wsClient && wsClient.readyState === WebSocket.OPEN) {
-          wsClient.send(JSON.stringify(payload));
-        }
-      });
-      return false;
-    }
-
-    function ensureSocketConnection(onReady) {
-      if (typeof WebSocket === 'undefined') {
-        if (onReady) onReady(false);
-        return;
-      }
-      if (wsClient && wsClient.readyState === WebSocket.OPEN) {
-        if (onReady) onReady(true);
-        return;
-      }
-      if (wsClient && wsClient.readyState === WebSocket.CONNECTING) {
-        if (onReady) {
-          wsClient.addEventListener('open', function onceOpen() {
-            wsClient.removeEventListener('open', onceOpen);
-            onReady(true);
-          });
-        }
-        return;
-      }
-
-      updateServerHeaderBadge(false);
-      try {
-        wsClient = new WebSocket(RELAY_WS_URL);
-      } catch (e) {
-        if (onReady) onReady(false);
-        return;
-      }
-
-      wsClient.onopen = function() {
-        updateServerHeaderBadge(true);
-        while (pendingWsMessages.length > 0) {
-          var nextMsg = pendingWsMessages.shift();
-          wsClient.send(JSON.stringify(nextMsg));
-        }
-        if (isHost && myRoomCode) {
-          wsClient.send(JSON.stringify({
-            type: 'HOST_CREATE',
-            roomCode: myRoomCode,
-            nick: document.getElementById('host-nickname').value.trim() || '👑 방장'
-          }));
-        }
-        if (onReady) onReady(true);
-      };
-
-      wsClient.onmessage = function(ev) {
-        var msg;
-        try {
-          msg = JSON.parse(ev.data);
-        } catch (e) {
-          return;
-        }
-        handleIncomingNetworkMessage(msg);
-      };
-
-      wsClient.onerror = function() {
-        updateServerHeaderBadge(false);
-      };
-
-      wsClient.onclose = function() {
-        updateServerHeaderBadge(false);
-        if (!isHost && hostConnected) {
-          hostConnected = false;
-          showToast('⚠️ 서버 연결이 끊어졌습니다. 재접속을 시도합니다.');
-        }
-        setTimeout(function() {
-          ensureSocketConnection();
-        }, 1500);
-      };
-    }
-
-    function handleIncomingNetworkMessage(msg) {
-      if (!msg || !msg.type) return;
-
-      if (msg.type === 'HOST_READY') {
-        myRoomCode = msg.roomCode;
-        document.getElementById('my-room-code').textContent = myRoomCode;
-        updateServerHeaderBadge(true);
-        return;
-      }
-
-      if (msg.type === 'PEERS_UPDATE') {
-        connectedPeers = msg.peers || [];
-        updateConnectedPeersUI();
-        return;
-      }
-
-      if (msg.type === 'JOIN_ERROR') {
-        clearTimeout(joinTimeoutId);
-        document.getElementById('btn-join-room').disabled = false;
-        document.getElementById('join-status-msg').textContent = '❌ ' + (msg.message || '방을 찾을 수 없습니다.');
-        return;
-      }
-
-      if (msg.type === 'JOIN_SUCCESS') {
-        clearTimeout(joinTimeoutId);
-        hostConnected = true;
-        myRoomCode = msg.roomCode;
-        document.getElementById('btn-join-room').disabled = false;
-        document.getElementById('join-status-msg').textContent = '✅ 서버 방 접속 성공! 방장이 게임을 시작할 때까지 기다려 주세요.';
-        updateServerHeaderBadge(true);
-        document.getElementById('chat-online-count').textContent = msg.nick + ' 접속됨';
-        if (msg.peers) {
-          connectedPeers = msg.peers;
-          updateConnectedPeersUI();
-        }
-        showToast('✅ ' + msg.roomCode + ' 방에 연결되었습니다!');
-        return;
-      }
-
-      if (msg.type === 'GUEST_JOINED' && isHost) {
-        var safeTeamIdx = Number.isInteger(msg.teamIdx) && msg.teamIdx >= 0 && msg.teamIdx < 4 ? msg.teamIdx : 1;
-        var safeNick = String(msg.nick || ((safeTeamIdx + 1) + '팀 참가자')).trim().slice(0, 20) || ((safeTeamIdx + 1) + '팀 참가자');
-        var inputEl = document.getElementById('team-name-' + safeTeamIdx);
-        if (inputEl && (!inputEl.value.trim() || inputEl.value.trim() === (safeTeamIdx + 1) + '팀')) {
-          inputEl.value = safeNick;
-        }
-        if (!config.rawTeamInputs[safeTeamIdx]) {
-          config.rawTeamInputs[safeTeamIdx] = safeNick;
-        }
-        var joinMsg = '👋 [' + safeNick + ']님이 ' + (safeTeamIdx + 1) + '팀으로 입장!';
-        showToast(joinMsg);
-        if (state.teams.length > 0) {
-          broadcastState(null, null);
-        }
-        return;
-      }
-
-      if (msg.type === 'SYNC_STATE') {
-        config = msg.config;
-        state = msg.state;
-        document.getElementById('lobby-modal').classList.remove('open');
-        if (msg.logs) setLogList(msg.logs);
-        renderAll();
-        return;
-      }
-
-      if (msg.type === 'CHAT_MSG') {
-        SFX.chat();
-        appendChatMessage(msg.sender, msg.text, msg.color, false);
-        return;
-      }
-
-      if (msg.type === 'CHAT_SYS') {
-        appendChatMessage('', msg.text, '', true);
-        return;
-      }
-
-      if (msg.type === 'TOAST') {
-        showToast(msg.text);
-        return;
-      }
-
-      if (msg.type === 'SFX') {
-        if (SFX[msg.sound]) SFX[msg.sound]();
-        return;
-      }
-
-      if (isHost) {
-        if (msg.type === 'ACTION_THROW' && state.currentTeam === msg.teamIdx) {
-          rollYut(msg.gaugePos);
-        } else if (msg.type === 'ACTION_MOVE' && state.currentTeam === msg.teamIdx) {
-          movePiece(msg.pieceIdx);
-        } else if (msg.type === 'ACTION_SELECT_MOVE' && state.currentTeam === msg.teamIdx) {
-          state.selectedMoveIdx = msg.moveIdx;
-          broadcastState();
-        } else if (msg.type === 'ACTION_USE_ITEM' && state.currentTeam === msg.teamIdx) {
-          useItem(msg.teamIdx, msg.itemIdx);
-        }
-      }
-    }
-
-    function generateRoomCode() {
-      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      var code = 'YUT';
-      for (var i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
-    }
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, function(m) {
-        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
-      });
-    }
-    function appendChatMessage(sender, text, color, isSystem) {
-      var box = document.getElementById('chat-messages');
-      var div = document.createElement('div');
-      div.className = 'chat-msg' + (isSystem ? ' system' : '');
-      if (isSystem) {
-        div.textContent = text;
-      } else {
-        var safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : '#38bdf8';
-        div.innerHTML = '<span class="sender" style="color:' + safeColor + '">[' + escapeHtml(sender) + ']</span>' + escapeHtml(text);
-      }
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-    function sendChatMessage() {
-      var input = document.getElementById('chat-input');
-      var text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      var senderLabel = isHost
-        ? (document.getElementById('host-nickname').value.trim() || '👑 방장')
-        : myNickname;
-      var teamColor = (myAssignedTeam !== 'ALL' && TEAM_COLORS[Number(myAssignedTeam)])
-        ? TEAM_COLORS[Number(myAssignedTeam)]
-        : '#38bdf8';
-      var chatPayload = { type: 'CHAT_MSG', sender: senderLabel, text: text, color: teamColor };
-      appendChatMessage(senderLabel, text, teamColor, false);
-      sendNetworkMessage(chatPayload);
-    }
-
-    function initHostRoom() {
-      if (!hostUnlocked) return;
-      isHost = true;
-      hostConnected = true;
-      if (!myRoomCode) {
-        myRoomCode = generateRoomCode();
-      }
-      var hostNick = document.getElementById('host-nickname').value.trim() || '👑 방장';
-      myNickname = hostNick;
-      document.getElementById('my-room-code').textContent = myRoomCode;
-      updateServerHeaderBadge(true);
-      connectedPeers = [{ id: 'SERVER_HOST', nick: hostNick, teamIdx: -1, isHost: true }];
-      updateConnectedPeersUI();
-
-      ensureSocketConnection(function(connected) {
-        if (!connected) {
-          document.getElementById('my-room-code').textContent = '서버 대기중';
-          showToast('⚠️ 서버 연결을 기다리는 중입니다.');
-          return;
-        }
-        sendNetworkMessage({ type: 'HOST_CREATE', roomCode: myRoomCode, nick: hostNick });
-      });
-    }
-
-    function joinHostRoom() {
-      var rawCode = document.getElementById('join-code-input').value.trim().toUpperCase().replace(/\s+/g, '');
-      var statusEl = document.getElementById('join-status-msg');
-      var joinBtn = document.getElementById('btn-join-room');
-      if (!rawCode) {
-        showToast('방 코드를 입력하세요!');
-        statusEl.textContent = '⚠️ 방 코드를 입력해 주세요.';
-        return;
-      }
-      var teamIdx = parseInt(document.getElementById('join-team-select').value, 10);
-      var nick = document.getElementById('join-nickname').value.trim() || ((teamIdx + 1) + '팀 참가자');
-
-      isHost = false;
-      myAssignedTeam = teamIdx;
-      myNickname = nick;
-      joinBtn.disabled = true;
-      statusEl.textContent = '⏳ 서버의 [' + rawCode + '] 방에 접속하는 중...';
-
-      clearTimeout(joinTimeoutId);
-      joinTimeoutId = setTimeout(function() {
-        if (!hostConnected) {
-          joinBtn.disabled = false;
-          statusEl.textContent = '⚠️ 서버 응답이 없습니다. 서버 실행 상태와 방 코드를 확인해 주세요.';
-        }
-      }, 6000);
-
-      ensureSocketConnection(function(connected) {
-        if (!connected) {
-          clearTimeout(joinTimeoutId);
-          joinBtn.disabled = false;
-          statusEl.textContent = '❌ 서버에 연결할 수 없습니다. 인터넷 및 서버 주소를 확인해 주세요.';
-          return;
-        }
-        sendNetworkMessage({
-          type: 'GUEST_JOIN',
-          roomCode: rawCode,
-          teamIdx: teamIdx,
-          nick: nick
-        });
-      });
-    }
-
-    function broadcastState(toastText, soundName) {
-      renderAll();
-      if (!isHost) return;
-      var logs = getLogList();
-      sendNetworkMessage({
-        type: 'SYNC_STATE',
-        config: config,
-        state: state,
-        logs: logs,
-        toastText: toastText || null,
-        soundName: soundName || null
-      });
-    }
-
-    function updateConnectedPeersUI() {
-      var box = document.getElementById('connected-peers-list');
-      var count = Math.max(1, connectedPeers.length);
-      document.getElementById('chat-online-count').textContent = '참가자 ' + count + '명';
-      if (!connectedPeers.length || (connectedPeers.length === 1 && connectedPeers[0].isHost)) {
-        box.textContent = '서버 방 대기 중... (노트북/스마트폰에서 방 코드로 접속 가능)';
-        return;
-      }
-      box.innerHTML = connectedPeers.map(function(p) {
-        if (p.isHost) {
-          return '<div>👑 ' + escapeHtml(p.nick) + ' (방장)</div>';
-        }
-        return '<div>📱💻 ' + escapeHtml(p.nick) + ' (' + (p.teamIdx + 1) + '팀 · 서버 연결됨)</div>';
-      }).join('');
-    }
-
-    /* =========================================================
-       4. 윷놀이판 노드(29칸) 좌표 및 경로 정의
-       ========================================================= */
-    var NODES = [
-      { id: 0, x: 90, y: 90, label: '출발', type: 'corner' },
-      { id: 1, x: 90, y: 74 }, { id: 2, x: 90, y: 58 }, { id: 3, x: 90, y: 42 }, { id: 4, x: 90, y: 26 },
-      { id: 5, x: 90, y: 10, label: '지름', type: 'corner' },
-      { id: 6, x: 74, y: 10 }, { id: 7, x: 58, y: 10 }, { id: 8, x: 42, y: 10 }, { id: 9, x: 26, y: 10 },
-      { id: 10, x: 10, y: 10, label: '지름', type: 'corner' },
-      { id: 11, x: 10, y: 26 }, { id: 12, x: 10, y: 42 }, { id: 13, x: 10, y: 58 }, { id: 14, x: 10, y: 74 },
-      { id: 15, x: 10, y: 90, label: '모서리', type: 'corner' },
-      { id: 16, x: 26, y: 90 }, { id: 17, x: 42, y: 90 }, { id: 18, x: 58, y: 90 }, { id: 19, x: 74, y: 90 },
-      { id: 20, x: 76, y: 24 }, { id: 21, x: 63, y: 37 },
-      { id: 22, x: 50, y: 50, label: '방', type: 'center' },
-      { id: 23, x: 37, y: 63 }, { id: 24, x: 24, y: 76 },
-      { id: 25, x: 24, y: 24 }, { id: 26, x: 37, y: 37 },
-      { id: 27, x: 63, y: 63 }, { id: 28, x: 76, y: 76 }
-    ];
-    function getNextStep(pos, fromDiag2) {
-      if (pos === 5) return 20;
-      if (pos === 10) return 25;
-      if (pos === 20) return 21;
-      if (pos === 21) return 22;
-      if (pos === 22) return fromDiag2 ? 27 : 23;
-      if (pos === 23) return 24;
-      if (pos === 24) return 15;
-      if (pos === 25) return 26;
-      if (pos === 26) return 22;
-      if (pos === 27) return 28;
-      if (pos === 28) return 'GOAL';
-      if (pos === 19) return 'GOAL';
-      if (pos === 0) return 1;
-      return pos + 1;
-    }
-    function calculateDestination(startPos, steps, viaDiag2) {
-      if (steps === -1) {
-        if (startPos === 1) return { pos: 0, viaDiag2: false };
-        if (startPos === 20) return { pos: 5, viaDiag2: false };
-        if (startPos === 25) return { pos: 10, viaDiag2: false };
-        if (startPos === 22) return { pos: viaDiag2 ? 26 : 21, viaDiag2: viaDiag2 };
-        if (startPos === 27) return { pos: 22, viaDiag2: true };
-        if (startPos === 23) return { pos: 22, viaDiag2: false };
-        if (startPos === 15) return { pos: 14, viaDiag2: false };
-        if (startPos > 1 && startPos <= 19) return { pos: startPos - 1, viaDiag2: false };
-        return { pos: startPos, viaDiag2: viaDiag2 };
-      }
-      var curr = startPos;
-      var diag2 = viaDiag2 || (startPos === 10 || startPos === 25 || startPos === 26);
-      for (var i = 0; i < steps; i++) {
-        if (i === 0 && curr === 5) { curr = 20; diag2 = false; continue; }
-        if (i === 0 && curr === 10) { curr = 25; diag2 = true; continue; }
-        if (i === 0 && curr === 22) { curr = 27; diag2 = true; continue; }
-        var next = getNextStep(curr, diag2);
-        if (next === 'GOAL') return { pos: 'GOAL', viaDiag2: diag2 };
-        curr = next;
-        if (curr === 25 || curr === 26) diag2 = true;
-      }
-      return { pos: curr, viaDiag2: diag2 };
-    }
-
-    /* =========================================================
-       5. 특수 아이템 풀 & 비밀 코드 파싱
-       ========================================================= */
-    var ITEM_POOL = [
-      { id: 'plus1', name: '+1칸 전진', icon: '⚡', desc: '내 말 1개를 앞으로 1칸 이동' },
-      { id: 'reroll', name: '한 번 더!', icon: '🎲', desc: '윷을 한 번 더 던질 기회 획득' },
-      { id: 'shortcut', name: '지름길 워프', icon: '🌀', desc: '판 위의 내 말 1개를 중앙 방(22번)으로 순간이동' },
-      { id: 'swap', name: '자리 바꾸기', icon: '🔄', desc: '판 위의 내 말과 상대 말의 위치를 맞바꿈' },
-      { id: 'bomb', name: '폭탄 매설', icon: '💣', desc: '랜덤 빈 칸에 폭탄 설치 (밟으면 대기실로 복귀)' }
-    ];
-    function parseTeamNameAndSecret(rawInput, defaultName, maxItems) {
-      var cleanName = rawInput;
-      var grantedItems = [];
-      var triggeredCode = null;
-      function pushRandom(count) {
-        for (var k = 0; k < count && grantedItems.length < maxItems; k++) {
-          var rnd = ITEM_POOL[Math.floor(Math.random() * ITEM_POOL.length)];
-          grantedItems.push({ id: rnd.id, name: rnd.name, icon: rnd.icon, desc: rnd.desc });
-        }
-      }
-      if (/(@full|@풀템)/i.test(cleanName)) {
-        cleanName = cleanName.replace(/(@full|@풀템)/gi, '').trim();
-        pushRandom(maxItems);
-        triggeredCode = '@full';
-      } else if (/(@item|@아이템)/i.test(cleanName)) {
-        cleanName = cleanName.replace(/(@item|@아이템)/gi, '').trim();
-        pushRandom(2);
-        triggeredCode = '@item';
-      } else if (/(@bomb|@폭탄)/i.test(cleanName)) {
-        cleanName = cleanName.replace(/(@bomb|@폭탄)/gi, '').trim();
-        var bombItem = ITEM_POOL.find(function(it) { return it.id === 'bomb'; });
-        for (var k = 0; k < 2 && grantedItems.length < maxItems; k++) {
-          grantedItems.push({ id: bombItem.id, name: bombItem.name, icon: bombItem.icon, desc: bombItem.desc });
-        }
-        triggeredCode = '@bomb';
-      } else if (/(@warp|@워프)/i.test(cleanName)) {
-        cleanName = cleanName.replace(/(@warp|@워프)/gi, '').trim();
-        var warpItem = ITEM_POOL.find(function(it) { return it.id === 'shortcut'; });
-        var swapItem = ITEM_POOL.find(function(it) { return it.id === 'swap'; });
-        if (grantedItems.length < maxItems) grantedItems.push({ id: warpItem.id, name: warpItem.name, icon: warpItem.icon, desc: warpItem.desc });
-        if (grantedItems.length < maxItems) grantedItems.push({ id: swapItem.id, name: swapItem.name, icon: swapItem.icon, desc: swapItem.desc });
-        triggeredCode = '@warp';
-      }
-      return { name: cleanName || defaultName, items: grantedItems, triggeredCode: triggeredCode };
-    }
-
-    /* =========================================================
-       6. 게임 상태 및 권한 제어
-       ========================================================= */
-    var config = {
-      teamCount: 4,
-      pieceCount: 3,
-      maxItems: 3,
-      itemProb: 0.65,
-      rawTeamInputs: ['눈송이팀', '산타팀', '루돌프팀', '펭귄팀']
-    };
-    var state = {
-      teams: [],
-      currentTeam: 0,
-      canThrow: true,
-      pendingMoves: [],
-      selectedMoveIdx: null,
-      bombs: [],
-      lastSticks: [0, 0, 0, -1]
-    };
-    function canIControlCurrentTurn() {
-      if (!state.teams.length) return false;
-      if (isHost && myAssignedTeam === 'ALL') return true;
-      return Number(myAssignedTeam) === state.currentTeam;
-    }
-    function advanceTurnOrFinish() {
-      var team = state.teams[state.currentTeam];
-      if (team && team.pieces.every(function(p) { return p.status === 'goal'; })) {
-        SFX.win();
-        var winToast = '🏆 축하합니다! ' + team.name + ' 최종 우승!!';
-        showToast(winToast);
-        addLog('🏆 ' + team.name + ' 최종 우승!');
-        state.canThrow = false;
-        state.pendingMoves = [];
-        state.selectedMoveIdx = null;
-        return { toast: winToast, sound: 'win' };
-      }
-      if (!state.canThrow && state.pendingMoves.length === 0) {
-        state.currentTeam = (state.currentTeam + 1) % config.teamCount;
-        state.canThrow = true;
-        state.pendingMoves = [];
-        state.selectedMoveIdx = null;
-        addLog('➡️ 다음 차례: ' + state.teams[state.currentTeam].name);
-      }
-      return null;
-    }
-    function initMultiGame() {
-      if (!isHost || !hostUnlocked) return;
-      state.teams = [];
-      var secretCount = 0;
-      document.getElementById('log-box').innerHTML = '';
-      for (var i = 0; i < config.teamCount; i++) {
-        var pieces = [];
-        for (var p = 0; p < config.pieceCount; p++) {
-          pieces.push({ id: p, status: 'waiting', pos: 0, viaDiag2: false });
-        }
-        var parsed = parseTeamNameAndSecret(
-          config.rawTeamInputs[i] || (i + 1) + '팀',
-          (i + 1) + '팀',
-          config.maxItems
-        );
-        state.teams.push({
-          id: i,
-          name: parsed.name,
-          color: TEAM_COLORS[i],
-          pieces: pieces,
-          items: parsed.items
-        });
-        if (parsed.triggeredCode) {
-          secretCount++;
-          addLog('🕵️ ' + parsed.name + '이(가) 비밀 코드(' + parsed.triggeredCode + ')로 아이템 ' + parsed.items.length + '개를 획득했습니다!');
-        }
-      }
-      state.currentTeam = 0;
-      state.canThrow = true;
-      state.pendingMoves = [];
-      state.selectedMoveIdx = null;
-      state.bombs = [];
-      state.lastSticks = [0, 0, 0, -1];
-      var startToast = secretCount > 0
-        ? '🕵️ 비밀 코드 발동! 보너스 아이템과 함께 시작!'
-        : '❄️ 겨울 눈꽃마을 3D 윷놀이가 시작되었습니다!';
-      addLog(startToast);
-      showToast(startToast);
-      broadcastState(startToast, secretCount > 0 ? 'secret' : 'item');
-    }
-
-    /* =========================================================
-       7. 윷 던지기 미니게임 & 말 이동 & 아이템
-       ========================================================= */
-    var gaugePos = 0;
-    var gaugeDir = 1;
-    setInterval(function() {
-      if (!state.canThrow || !canIControlCurrentTurn()) return;
-      gaugePos += gaugeDir * 2.4;
-      if (gaugePos >= 96) { gaugePos = 96; gaugeDir = -1; }
-      if (gaugePos <= 0) { gaugePos = 0; gaugeDir = 1; }
-      document.getElementById('gauge-cursor').style.left = gaugePos + '%';
-    }, 25);
-
-    var YUT_RESULTS = [
-      { name: '빽도', steps: -1, sticks: [0, 0, 0, -1], weight: 10 },
-      { name: '도', steps: 1, sticks: [1, 0, 0, 0], weight: 22 },
-      { name: '개', steps: 2, sticks: [1, 1, 0, 0], weight: 30 },
-      { name: '걸', steps: 3, sticks: [1, 1, 1, 0], weight: 22 },
-      { name: '윷', steps: 4, sticks: [1, 1, 1, 1], weight: 9 },
-      { name: '모', steps: 5, sticks: [0, 0, 0, 0], weight: 7 }
-    ];
-    function handleThrowClick() {
-      if (!canIControlCurrentTurn() || !state.canThrow) return;
-      if (isHost) {
-        rollYut(gaugePos);
-      } else {
-        sendNetworkMessage({ type: 'ACTION_THROW', teamIdx: state.currentTeam, gaugePos: gaugePos });
-      }
-    }
-    function rollYut(submittedGaugePos) {
-      if (!isHost || !state.canThrow) return;
-      SFX.throw();
-      var isSweetSpot = submittedGaugePos >= 38 && submittedGaugePos <= 62;
-      var totalW = YUT_RESULTS.reduce(function(acc, r) { return acc + r.weight; }, 0);
-      var rand = Math.random() * totalW;
-      var picked = YUT_RESULTS[1];
-      for (var i = 0; i < YUT_RESULTS.length; i++) {
-        if (rand < YUT_RESULTS[i].weight) { picked = YUT_RESULTS[i]; break; }
-        rand -= YUT_RESULTS[i].weight;
-      }
-      state.lastSticks = picked.sticks;
-      var team = state.teams[state.currentTeam];
-      state.pendingMoves.push({ name: picked.name, steps: picked.steps });
-      state.selectedMoveIdx = state.pendingMoves.length - 1;
-      addLog('🎲 ' + team.name + ': [' + picked.name + '] (' + (picked.steps > 0 ? '+' + picked.steps : picked.steps) + '칸)');
-      var toastMsg = null;
-      var soundToPlay = 'throw';
-      var finalProb = isSweetSpot ? Math.min(1, config.itemProb + 0.25) : config.itemProb;
-      if (Math.random() < finalProb) {
-        if (team.items.length < config.maxItems) {
-          var randomItem = ITEM_POOL[Math.floor(Math.random() * ITEM_POOL.length)];
-          team.items.push({ id: randomItem.id, name: randomItem.name, icon: randomItem.icon, desc: randomItem.desc });
-          SFX.item();
-          soundToPlay = 'item';
-          toastMsg = '🎁 ' + team.name + ' [' + randomItem.name + '] 획득!';
-          showToast(toastMsg);
-          addLog('🎁 ' + team.name + ': ' + randomItem.icon + ' ' + randomItem.name + ' 획득!');
-        } else {
-          addLog('🎒 ' + team.name + ' 아이템 가방 가득 참(' + config.maxItems + '개)');
-        }
-      }
-      if (picked.steps === 4 || picked.steps === 5) {
-        state.canThrow = true;
-        addLog('🔥 ' + picked.name + '! 한 번 더 던지기!');
-      } else {
-        state.canThrow = false;
-      }
-
-      var hasOnboardPiece = team.pieces.some(function(p) { return p.status === 'onboard'; });
-      if (!state.canThrow && picked.steps === -1 && !hasOnboardPiece) {
-        state.pendingMoves.pop();
-        state.selectedMoveIdx = state.pendingMoves.length > 0 ? 0 : null;
-        var skipMsg = '↩️ 판 위에 말이 없어 빽도가 소모되고 다음 턴으로 넘어갑니다.';
-        addLog(skipMsg);
-        if (!toastMsg) {
-          toastMsg = skipMsg;
-          showToast(toastMsg);
-        }
-        advanceTurnOrFinish();
-      }
-
-      triggerBoardShake();
-      broadcastState(toastMsg, soundToPlay);
-    }
-    function handleMoveClick(pieceIdx) {
-      if (!canIControlCurrentTurn()) {
-        showToast('현재 내 팀의 차례가 아닙니다!');
-        return;
-      }
-      if (isHost) {
-        movePiece(pieceIdx);
-      } else {
-        sendNetworkMessage({ type: 'ACTION_MOVE', teamIdx: state.currentTeam, pieceIdx: pieceIdx });
-      }
-    }
-    function movePiece(pieceIdx) {
-      if (!isHost) return;
-      if (state.selectedMoveIdx === null) {
-        showToast('먼저 이동할 윷 결과를 선택하세요!');
-        return;
-      }
-      var moveObj = state.pendingMoves[state.selectedMoveIdx];
-      var team = state.teams[state.currentTeam];
-      var targetPiece = team.pieces[pieceIdx];
-      if (!targetPiece || targetPiece.status === 'goal') return;
-      if (targetPiece.status === 'waiting' && moveObj.steps === -1) {
-        showToast('대기 중인 말은 빽도로 출발할 수 없습니다!');
-        return;
-      }
-      var movingPieces = targetPiece.status === 'waiting'
-        ? [targetPiece]
-        : team.pieces.filter(function(p) { return p.status === 'onboard' && p.pos === targetPiece.pos; });
-      var startPos = targetPiece.status === 'waiting' ? 0 : targetPiece.pos;
-      var dest = calculateDestination(startPos, moveObj.steps, targetPiece.viaDiag2);
-      state.pendingMoves.splice(state.selectedMoveIdx, 1);
-      state.selectedMoveIdx = state.pendingMoves.length > 0 ? 0 : null;
-      SFX.move();
-      var toastMsg = null;
-      var soundToPlay = 'move';
-      if (dest.pos === 'GOAL') {
-        movingPieces.forEach(function(p) { p.status = 'goal'; p.pos = 0; });
-        addLog('🎉 ' + team.name + ' 말 ' + movingPieces.length + '개 완주!');
-      } else {
-        movingPieces.forEach(function(p) {
-          p.status = 'onboard';
-          p.pos = dest.pos;
-          p.viaDiag2 = dest.viaDiag2;
-        });
-        addLog('♟️ ' + team.name + ' 말이 ' + dest.pos + '번 칸으로 이동');
-        var bombIdx = state.bombs.indexOf(dest.pos);
-        if (bombIdx !== -1) {
-          state.bombs.splice(bombIdx, 1);
-          movingPieces.forEach(function(p) { p.status = 'waiting'; p.pos = 0; p.viaDiag2 = false; });
-          SFX.bomb();
-          soundToPlay = 'bomb';
-          toastMsg = '💥 펑! ' + team.name + ' 말이 폭탄을 밟았습니다!';
-          showToast(toastMsg);
-          addLog('💥 ' + team.name + ' 말이 ' + dest.pos + '번 폭탄을 밟아 복귀!');
-        } else {
-          var capturedCount = 0;
-          state.teams.forEach(function(otherTeam, tIdx) {
-            if (tIdx === state.currentTeam) return;
-            otherTeam.pieces.forEach(function(op) {
-              if (op.status === 'onboard' && op.pos === dest.pos) {
-                op.status = 'waiting';
-                op.pos = 0;
-                op.viaDiag2 = false;
-                capturedCount++;
-              }
-            });
-          });
-          if (capturedCount > 0) {
-            SFX.capture();
-            soundToPlay = 'capture';
-            state.canThrow = true;
-            toastMsg = '⚔️ ' + team.name + ' 상대 말 ' + capturedCount + '개 잡기 성공! 한 번 더!';
-            showToast(toastMsg);
-            addLog('⚔️ ' + team.name + '이(가) 상대 말 ' + capturedCount + '개 잡음! 보너스 던지기!');
-          }
-        }
-      }
-      var finishInfo = advanceTurnOrFinish();
-      if (finishInfo) {
-        broadcastState(finishInfo.toast, finishInfo.sound);
-        return;
-      }
-      broadcastState(toastMsg, soundToPlay);
-    }
-    function handleUseItemClick(teamIdx, itemIdx) {
-      if (!canIControlCurrentTurn() || teamIdx !== state.currentTeam) {
-        showToast('현재 내 팀의 차례일 때만 아이템을 사용할 수 있습니다!');
-        return;
-      }
-      if (isHost) {
-        useItem(teamIdx, itemIdx);
-      } else {
-        sendNetworkMessage({ type: 'ACTION_USE_ITEM', teamIdx: teamIdx, itemIdx: itemIdx });
-      }
-    }
-    function useItem(teamIdx, itemIdx) {
-      if (!isHost || teamIdx !== state.currentTeam) return;
-      var team = state.teams[teamIdx];
-      var item = team.items[itemIdx];
-      if (!item) return;
-      var myOnboard = team.pieces.filter(function(p) { return p.status === 'onboard'; });
-      if (item.id === 'plus1') {
-        state.pendingMoves.push({ name: '아이템 +1', steps: 1 });
-        state.selectedMoveIdx = state.pendingMoves.length - 1;
-        addLog('⚡ ' + team.name + ': +1칸 전진 아이템 사용!');
-      } else if (item.id === 'reroll') {
-        state.canThrow = true;
-        addLog('🎲 ' + team.name + ': 한 번 더! 아이템 사용!');
-      } else if (item.id === 'shortcut') {
-        if (myOnboard.length === 0) { showToast('판 위에 나와 있는 내 말이 있어야 합니다!'); return; }
-        myOnboard[0].pos = 22;
-        myOnboard[0].viaDiag2 = true;
-        addLog('🌀 ' + team.name + ': 지름길 워프로 중앙 방(22번) 이동!');
-      } else if (item.id === 'swap') {
-        var oppPieces = [];
-        state.teams.forEach(function(t, idx) {
-          if (idx !== teamIdx) t.pieces.forEach(function(p) { if (p.status === 'onboard') oppPieces.push(p); });
-        });
-        if (myOnboard.length === 0 || oppPieces.length === 0) { showToast('판 위에 내 말과 상대 말이 모두 있어야 사용 가능합니다!'); return; }
-        var mine = myOnboard[0];
-        var opp = oppPieces[Math.floor(Math.random() * oppPieces.length)];
-        var tmpPos = mine.pos; mine.pos = opp.pos; opp.pos = tmpPos;
-        var tmpDiag = mine.viaDiag2; mine.viaDiag2 = opp.viaDiag2; opp.viaDiag2 = tmpDiag;
-        addLog('🔄 ' + team.name + ': 자리 바꾸기 발동!');
-      } else if (item.id === 'bomb') {
-        var occupied = new Set();
-        state.teams.forEach(function(t) { t.pieces.forEach(function(p) { if (p.status === 'onboard') occupied.add(p.pos); }); });
-        var candidates = NODES.map(function(n) { return n.id; }).filter(function(id) { return id !== 0 && !occupied.has(id) && state.bombs.indexOf(id) === -1; });
-        if (candidates.length === 0) { showToast('폭탄을 설치할 빈 칸이 없습니다!'); return; }
-        var chosen = candidates[Math.floor(Math.random() * candidates.length)];
-        state.bombs.push(chosen);
-        addLog('💣 ' + team.name + '이(가) 비밀 폭탄을 매설했습니다!');
-      }
-      SFX.item();
-      team.items.splice(itemIdx, 1);
-      broadcastState('✨ ' + team.name + ' [' + item.name + '] 사용!', 'item');
-    }
-
-    /* =========================================================
-       8. 화면 렌더링
-       ========================================================= */
-    function triggerBoardShake() {
-      var board3d = document.getElementById('board-3d');
-      board3d.classList.remove('shake');
-      void board3d.offsetWidth;
-      board3d.classList.add('shake');
-    }
-    function renderAll() {
-      if (!state.teams.length) return;
-      document.getElementById('btn-close-lobby').style.display = 'inline-block';
-      document.getElementById('max-item-display').textContent = config.maxItems;
-      var curTeam = state.teams[state.currentTeam];
-      var isMyTurn = canIControlCurrentTurn();
-      document.getElementById('current-turn-title').textContent = curTeam.name + ' 차례 ' + (isMyTurn ? '(내 턴!)' : '(관전 중)');
-      document.getElementById('current-turn-title').style.color = curTeam.color;
-      document.getElementById('btn-throw').disabled = !(isMyTurn && state.canThrow);
-      var hasWaiting = curTeam.pieces.some(function(p) { return p.status === 'waiting'; });
-      var selMove = state.selectedMoveIdx !== null ? state.pendingMoves[state.selectedMoveIdx] : null;
-      document.getElementById('btn-new-piece').disabled = !(isMyTurn && hasWaiting && selMove && selMove.steps > 0);
-
-      var guide = document.getElementById('turn-guide');
-      if (!isMyTurn) {
-        guide.textContent = '👀 [' + curTeam.name + ']의 플레이를 지켜보는 중...';
-      } else if (state.canThrow) {
-        guide.textContent = '🎯 내 차례! [윷 던지기] 버튼을 누르세요!';
-      } else if (state.pendingMoves.length > 0) {
-        guide.textContent = '♟️ 이동할 내 말(또는 새 말 출발) 터치!';
-      } else {
-        guide.textContent = '✨ 턴 종료 준비 중...';
-      }
-
-      var stickEls = document.querySelectorAll('.yut-stick');
-      stickEls.forEach(function(el, idx) {
-        el.classList.remove('flat');
-        var val = state.lastSticks[idx];
-        if (val === 1 || val === -1) {
-          el.classList.add('flat');
-          el.textContent = val === -1 ? '빽도' : '평평';
-        } else {
-          el.innerHTML = '✕<br/>✕<br/>✕';
-        }
-      });
-
-      var teamListEl = document.getElementById('team-list');
-      teamListEl.innerHTML = '';
-      state.teams.forEach(function(t, tIdx) {
-        var isMine = (myAssignedTeam === 'ALL' || Number(myAssignedTeam) === tIdx);
-        var card = document.createElement('div');
-        card.className = 'team-card ' + (tIdx === state.currentTeam ? 'active' : '');
-
-        var piecesHtml = t.pieces.map(function(p, pIdx) {
-          var label = p.status === 'waiting'
-            ? '말' + (pIdx + 1) + '(대기)'
-            : p.status === 'goal'
-              ? '말' + (pIdx + 1) + '(완주)'
-              : '말' + (pIdx + 1) + '(' + p.pos + '번)';
-          return '<span class="piece-chip ' + (p.status === 'goal' ? 'goal' : '') + '">' + escapeHtml(label) + '</span>';
-        }).join('');
-
-        var itemsHtml = t.items.length === 0
-          ? '<span class="empty-item">보유 아이템 없음</span>'
-          : t.items.map(function(it, iIdx) {
-              var disabledAttr = (!isMyTurn || tIdx !== state.currentTeam) ? 'disabled' : '';
-              return '<button type="button" class="item-btn" ' + disabledAttr + ' title="' + escapeHtml(it.desc) + '" onclick="handleUseItemClick(' + tIdx + ', ' + iIdx + ')">' + escapeHtml(it.icon + ' ' + it.name) + '</button>';
-            }).join('');
-
-        var goalCount = t.pieces.filter(function(p) { return p.status === 'goal'; }).length;
-        card.innerHTML =
-          '<div class="team-card-top">' +
-            '<div class="team-name-wrap">' +
-              '<span class="team-dot" style="background:' + t.color + '"></span>' +
-              '<span>' + escapeHtml(t.name) + '</span>' +
-              (isMine ? '<span class="my-pill">MY</span>' : '') +
-            '</div>' +
-            '<span class="goal-pill">완주 ' + goalCount + '/' + config.pieceCount + '</span>' +
-          '</div>' +
-          '<div class="piece-chips">' + piecesHtml + '</div>' +
-          '<div class="bag-label">아이템 가방 (' + t.items.length + '/' + config.maxItems + ')</div>' +
-          '<div class="item-chips">' + itemsHtml + '</div>';
-        teamListEl.appendChild(card);
-      });
-
-      var stagingDock = document.getElementById('staging-dock');
-      stagingDock.innerHTML = '';
-      state.teams.forEach(function(t, tIdx) {
-        var waitingPieces = t.pieces
-          .map(function(p, pIdx) { return { p: p, pIdx: pIdx }; })
-          .filter(function(item) { return item.p.status === 'waiting'; });
-        var group = document.createElement('div');
-        group.className = 'staging-team-group' + (tIdx === state.currentTeam ? ' active-turn' : '');
-        var labelSpan = document.createElement('span');
-        labelSpan.style.color = t.color;
-        labelSpan.textContent = t.name + ' 대기:';
-        group.appendChild(labelSpan);
-
-        if (waitingPieces.length === 0) {
-          var noneSpan = document.createElement('span');
-          noneSpan.style.color = '#94a3b8';
-          noneSpan.textContent = '없음';
-          group.appendChild(noneSpan);
-        } else {
-          waitingPieces.forEach(function(item) {
-            var token = document.createElement('button');
-            token.type = 'button';
-            var canLaunch = isMyTurn && tIdx === state.currentTeam && selMove && selMove.steps > 0;
-            token.className = 'staging-piece-token' + (canLaunch ? ' can-launch' : '');
-            token.style.background = t.color;
-            token.textContent = String(item.pIdx + 1);
-            token.title = t.name + ' 말' + (item.pIdx + 1) + ' (대기실)';
-            token.onclick = function() {
-              if (tIdx === state.currentTeam) handleMoveClick(item.pIdx);
-            };
-            group.appendChild(token);
-          });
-        }
-        stagingDock.appendChild(group);
-      });
-
-      var nodesLayer = document.getElementById('nodes-layer');
-      nodesLayer.innerHTML = '';
-      NODES.forEach(function(n) {
-        var el = document.createElement('div');
-        el.className = 'node ' + (n.type || '') + (state.bombs.indexOf(n.id) !== -1 ? ' bomb-trapped' : '');
-        el.style.left = n.x + '%';
-        el.style.top = n.y + '%';
-        el.textContent = n.label || n.id;
-        nodesLayer.appendChild(el);
-      });
-
-      var piecesLayer = document.getElementById('pieces-layer');
-      piecesLayer.innerHTML = '';
-      var posGroups = {};
-      state.teams.forEach(function(t, tIdx) {
-        t.pieces.forEach(function(p, pIdx) {
-          if (p.status !== 'onboard') return;
-          var key = tIdx + '_' + p.pos;
-          if (!posGroups[key]) posGroups[key] = [];
-          posGroups[key].push({ t: t, tIdx: tIdx, p: p, pIdx: pIdx });
-        });
-      });
-      Object.keys(posGroups).forEach(function(key) {
-        var group = posGroups[key];
-        var first = group[0];
-        var node = NODES.find(function(n) { return n.id === first.p.pos; });
-        if (!node) return;
-        var el = document.createElement('div');
-        var canSelect = isMyTurn && first.tIdx === state.currentTeam && state.selectedMoveIdx !== null;
-        el.className = 'board-piece' + (canSelect ? ' selectable' : '');
-        el.style.left = node.x + '%';
-        el.style.top = node.y + '%';
-        el.style.background = first.t.color;
-        el.textContent = group.length > 1 ? 'x' + group.length : (first.pIdx + 1);
-        el.onclick = function() {
-          if (first.tIdx === state.currentTeam) handleMoveClick(first.pIdx);
-        };
-        piecesLayer.appendChild(el);
-      });
-
-      var pendingEl = document.getElementById('pending-moves');
-      pendingEl.innerHTML = '';
-      state.pendingMoves.forEach(function(m, idx) {
-        var badge = document.createElement('div');
-        badge.className = 'move-badge' + (idx === state.selectedMoveIdx ? ' selected' : '');
-        badge.textContent = m.name + ' (' + (m.steps > 0 ? '+' + m.steps : m.steps) + ')';
-        badge.onclick = function() {
-          if (!isMyTurn) return;
-          if (isHost) {
-            state.selectedMoveIdx = idx;
-            broadcastState();
-          } else {
-            sendNetworkMessage({ type: 'ACTION_SELECT_MOVE', teamIdx: state.currentTeam, moveIdx: idx });
-          }
-        };
-        pendingEl.appendChild(badge);
-      });
-    }
-    function addLog(html) {
-      var box = document.getElementById('log-box');
-      var item = document.createElement('div');
-      item.className = 'log-item';
-      item.innerHTML = html;
-      box.prepend(item);
-    }
-    function getLogList() {
-      return Array.from(document.querySelectorAll('#log-box .log-item')).map(function(el) { return el.innerHTML; });
-    }
-    function setLogList(arr) {
-      var box = document.getElementById('log-box');
-      box.innerHTML = arr.map(function(html) { return '<div class="log-item">' + html + '</div>'; }).join('');
-    }
-    var toastTimer;
-    function showToast(msg) {
-      var el = document.getElementById('toast-banner');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2600);
-    }
-
-    /* =========================================================
-       9. 방장 비밀번호 잠금 & UI 이벤트 바인딩
-       ========================================================= */
-    function updateHostLockView() {
-      var lockBox = document.getElementById('host-lock-box');
-      var controlsBox = document.getElementById('host-controls-box');
-      if (hostUnlocked) {
-        lockBox.style.display = 'none';
-        controlsBox.style.display = 'flex';
-        initHostRoom();
-      } else {
-        lockBox.style.display = 'flex';
-        controlsBox.style.display = 'none';
-      }
-    }
-    function unlockHostFeatures() {
-      var input = document.getElementById('host-password-input');
-      var errEl = document.getElementById('host-lock-error');
-      var entered = input.value.trim();
-      if (entered === HOST_PASSCODE) {
-        hostUnlocked = true;
-        errEl.textContent = '';
-        input.value = '';
-        updateHostLockView();
-        showToast('🔓 방장 기능이 잠금 해제되었습니다!');
-      } else {
-        errEl.textContent = '❌ 비밀번호가 올바르지 않습니다. 다시 입력해 주세요.';
-        input.focus();
-      }
-    }
-
-    document.getElementById('btn-unlock-host').onclick = unlockHostFeatures;
-    document.getElementById('host-password-input').addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' && !e.isComposing) unlockHostFeatures();
-    });
-    document.getElementById('host-nickname').addEventListener('change', function() {
-      if (isHost && myRoomCode) {
-        var nick = document.getElementById('host-nickname').value.trim() || '👑 방장';
-        myNickname = nick;
-        sendNetworkMessage({ type: 'HOST_NICK_UPDATE', nick: nick });
-      }
-    });
-
-    document.getElementById('btn-throw').onclick = handleThrowClick;
-    document.getElementById('btn-new-piece').onclick = function() {
-      var curTeam = state.teams[state.currentTeam];
-      if (!curTeam) return;
-      var waitIdx = curTeam.pieces.findIndex(function(p) { return p.status === 'waiting'; });
-      if (waitIdx !== -1) handleMoveClick(waitIdx);
-    };
-    document.getElementById('btn-send-chat').onclick = sendChatMessage;
-    document.getElementById('chat-input').addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' && !e.isComposing) sendChatMessage();
-    });
-    document.getElementById('btn-camera').onclick = function() {
-      document.getElementById('board-3d').classList.toggle('top-view');
-    };
-    document.getElementById('btn-sound').onclick = function(e) {
-      soundEnabled = !soundEnabled;
-      e.target.textContent = soundEnabled ? '🔊 소리' : '🔇 음소거';
-    };
-    document.getElementById('tab-host').onclick = function() {
-      document.getElementById('tab-host').classList.add('active');
-      document.getElementById('tab-join').classList.remove('active');
-      document.getElementById('host-section').style.display = 'flex';
-      document.getElementById('join-section').style.display = 'none';
-      updateHostLockView();
-    };
-    document.getElementById('tab-join').onclick = function() {
-      document.getElementById('tab-join').classList.add('active');
-      document.getElementById('tab-host').classList.remove('active');
-      document.getElementById('join-section').style.display = 'flex';
-      document.getElementById('host-section').style.display = 'none';
-    };
-    document.getElementById('btn-copy-code').onclick = function() {
-      if (!myRoomCode) return;
-      if (navigator.clipboard) navigator.clipboard.writeText(myRoomCode);
-      showToast('📋 방 코드 [' + myRoomCode + '] 복사 완료!');
-    };
-    document.getElementById('header-room-badge').onclick = function() {
-      if (myRoomCode) {
-        if (navigator.clipboard) navigator.clipboard.writeText(myRoomCode);
-        showToast('📋 방 코드 [' + myRoomCode + '] 복사 완료!');
-      }
-    };
-    document.getElementById('btn-open-lobby').onclick = function() {
-      document.getElementById('lobby-modal').classList.add('open');
-      if (document.getElementById('tab-host').classList.contains('active')) {
-        updateHostLockView();
-      }
-    };
-    document.getElementById('btn-close-lobby').onclick = function() {
-      if (state.teams.length > 0 || hostConnected) {
-        document.getElementById('lobby-modal').classList.remove('open');
-      }
-    };
-    function renderTeamNameInputs() {
-      var count = parseInt(document.getElementById('set-team-count').value, 10);
-      var container = document.getElementById('team-names-inputs');
-      container.innerHTML = '';
-      var defaults = ['눈송이팀', '산타팀', '루돌프팀', '펭귄팀'];
-      for (var i = 0; i < count; i++) {
-        var row = document.createElement('div');
-        row.className = 'form-row';
-        var val = config.rawTeamInputs[i] || defaults[i] || ((i + 1) + '팀');
-        row.innerHTML =
-          '<label for="team-name-' + i + '">' + (i + 1) + '팀 이름</label>' +
-          '<input id="team-name-' + i + '" type="text" value="' + escapeHtml(val) + '" maxlength="30" />';
-        container.appendChild(row);
-      }
-    }
-    document.getElementById('set-team-count').onchange = renderTeamNameInputs;
-    document.getElementById('btn-start-multi').onclick = function() {
-      if (!hostUnlocked) {
-        showToast('먼저 방장 비밀번호를 입력해 잠금을 해제하세요!');
-        return;
-      }
-      config.teamCount = parseInt(document.getElementById('set-team-count').value, 10);
-      config.pieceCount = parseInt(document.getElementById('set-piece-count').value, 10);
-      config.maxItems = parseInt(document.getElementById('set-max-items').value, 10);
-      myAssignedTeam = document.getElementById('host-team-select').value;
-      myNickname = document.getElementById('host-nickname').value.trim() || '방장';
-      for (var i = 0; i < config.teamCount; i++) {
-        var el = document.getElementById('team-name-' + i);
-        var val = el ? el.value.trim() : '';
-        config.rawTeamInputs[i] = val || (i + 1) + '팀';
-      }
-      document.getElementById('lobby-modal').classList.remove('open');
-      initMultiGame();
-    };
-    document.getElementById('btn-join-room').onclick = joinHostRoom;
-
-    /* =========================================================
-       10. 눈송이 배경 파티클
-       ========================================================= */
-    var snowCanvas = document.getElementById('snow-canvas');
-    var sCtx = snowCanvas.getContext('2d');
-    var flakes = [];
-    function resizeSnow() { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; }
-    window.addEventListener('resize', resizeSnow);
-    resizeSnow();
-    for (var i = 0; i < 65; i++) {
-      flakes.push({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, r: Math.random() * 2.8 + 1, d: Math.random() * 1 + 0.4 });
-    }
-    function drawSnow() {
-      sCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-      sCtx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-      sCtx.beginPath();
-      flakes.forEach(function(f) {
-        sCtx.moveTo(f.x, f.y);
-        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        f.y += f.d;
-        f.x += Math.sin(f.y * 0.01) * 0.4;
-        if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * window.innerWidth; }
-      });
-      sCtx.fill();
-      requestAnimationFrame(drawSnow);
-    }
-    drawSnow();
-
-    // 초기화
-    renderTeamNameInputs();
-    updateHostLockView();
-    ensureSocketConnection();
-  </script>
-</body>
-</html><!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>❄️ 눈꽃마을 3D 멀티 윷놀이</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%; height: 100%;
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-      background: radial-gradient(circle at 50% 15%, #1e3a5f 0%, #0f172a 65%, #070b14 100%);
-      color: #f8fafc;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    #snow-canvas {
-      position: fixed; inset: 0; width: 100%; height: 100%;
-      pointer-events: none; z-index: 1;
-    }
-    header {
-      position: relative; z-index: 10;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 14px; gap: 8px;
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-      flex-shrink: 0;
-    }
-    header h1 {
-      font-size: 1.05rem; font-weight: 900; color: #e0f2fe;
-      display: flex; align-items: center; gap: 6px; white-space: nowrap;
-    }
-    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    button {
-      cursor: pointer; font-family: inherit; font-weight: 700;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(30, 41, 59, 0.9); color: #f1f5f9;
-      border-radius: 9px; padding: 6px 10px; font-size: 0.8rem;
-      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
-    }
-    button:hover:not(:disabled) { background: rgba(51, 65, 85, 0.95); }
-    button:active:not(:disabled) { transform: scale(0.96); }
-    button:disabled { opacity: 0.42; cursor: not-allowed; }
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #2563eb);
-      border-color: #38bdf8; color: #fff;
-    }
-    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #0369a1, #1d4ed8); }
-    .btn-accent {
-      background: linear-gradient(135deg, #f59e0b, #ea580c);
-      border-color: #fde047; color: #fff;
-    }
-    .room-badge {
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #7dd3fc; padding: 5px 10px; border-radius: 999px;
-      font-size: 0.76rem; font-weight: 800; cursor: pointer;
-    }
-
-    main {
-      position: relative; z-index: 5;
-      flex: 1; min-height: 0;
-      display: grid;
-      grid-template-columns: 255px 1fr 320px;
-      gap: 10px; padding: 10px;
-    }
-
-    /* 좌측 팀/아이템 패널 */
-    #teams-panel {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 16px; padding: 10px;
-      display: flex; flex-direction: column; gap: 8px;
-      overflow-y: auto;
-    }
-    .panel-title { font-size: 0.88rem; font-weight: 800; color: #bae6fd; }
-    #team-list { display: flex; flex-direction: column; gap: 8px; }
-    .team-card {
-      background: rgba(30, 41, 59, 0.75);
-      border: 1.5px solid rgba(148, 163, 184, 0.2);
-      border-radius: 12px; padding: 8px;
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .team-card.active {
-      border-color: #fde047;
-      box-shadow: 0 0 14px rgba(253, 224, 71, 0.25);
-      background: rgba(30, 58, 95, 0.75);
-    }
-    .team-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .team-name-wrap { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 0.86rem; }
-    .team-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
-    .my-pill {
-      font-size: 0.65rem; background: #0284c7; color: #fff;
-      padding: 1px 6px; border-radius: 999px; font-weight: 800;
-    }
-    .goal-pill { font-size: 0.72rem; color: #cbd5e1; font-weight: 700; }
-    .piece-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-    .piece-chip {
-      font-size: 0.7rem; padding: 2px 6px; border-radius: 6px;
-      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255,255,255,0.12);
-      color: #e2e8f0;
-    }
-    .piece-chip.goal { background: rgba(16, 185, 129, 0.22); border-color: #34d399; color: #a7f3d0; }
-    .bag-label { font-size: 0.72rem; color: #94a3b8; font-weight: 700; }
-    .item-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-    .item-btn {
-      font-size: 0.72rem; padding: 3px 7px; border-radius: 7px;
-      background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(251, 191, 36, 0.5);
-      color: #fde68a;
-    }
-    .empty-item { font-size: 0.7rem; color: #64748b; }
-
-    /* 중앙 3D 윷놀이판 무대 */
-    .board-stage {
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 18px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 10px 12px; position: relative; overflow: hidden;
-    }
-    .board-3d-wrapper {
-      width: min(56dvh, 480px, 100%);
-      height: min(56dvh, 480px, 100%);
-      perspective: 1100px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .board-3d {
-      width: 100%; height: 100%;
-      position: relative;
-      border-radius: 26px;
-      background: linear-gradient(145deg, #ecfeff, #bae6fd 55%, #e0f2fe);
-      border: 5px solid #0284c7;
-      box-shadow: 0 22px 45px rgba(0, 0, 0, 0.55), inset 0 0 25px rgba(255, 255, 255, 0.85);
-      transform: rotateX(24deg) rotateZ(-4deg);
-      transform-style: preserve-3d;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .board-3d.top-view {
-      transform: rotateX(0deg) rotateZ(0deg);
-    }
-    .board-3d.shake {
-      animation: boardShake 0.36s ease;
-    }
-    @keyframes boardShake {
-      0%, 100% { transform: rotateX(24deg) rotateZ(-4deg) translate(0, 0); }
-      25% { transform: rotateX(24deg) rotateZ(-4deg) translate(-6px, 4px); }
-      50% { transform: rotateX(24deg) rotateZ(-4deg) translate(6px, -4px); }
-      75% { transform: rotateX(24deg) rotateZ(-4deg) translate(-4px, -3px); }
-    }
-    .board-3d.top-view.shake {
-      animation: boardShakeTop 0.36s ease;
-    }
-    @keyframes boardShakeTop {
-      0%, 100% { transform: rotateX(0deg) rotateZ(0deg) translate(0, 0); }
-      25% { transform: translate(-6px, 4px); }
-      50% { transform: translate(6px, -4px); }
-      75% { transform: translate(-4px, -3px); }
-    }
-    .board-lines {
-      position: absolute; inset: 0; width: 100%; height: 100%;
       pointer-events: none;
     }
-    .node {
-      position: absolute;
-      width: 34px; height: 34px;
-      margin-left: -17px; margin-top: -17px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 2.5px solid #0369a1;
-      color: #0f172a;
-      font-size: 0.72rem; font-weight: 900;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
-      z-index: 2;
-    }
     .node.corner {
       width: 42px; height: 42px; margin-left: -21px; margin-top: -21px;
       background: #fef08a; border-color: #d97706; font-size: 0.68rem;
@@ -2076,20 +195,20 @@
     }
     .board-piece {
       position: absolute;
-      width: 28px; height: 28px;
-      margin-left: -14px; margin-top: -14px;
+      width: 32px; height: 32px;
+      margin-left: -16px; margin-top: -16px;
       border-radius: 50%;
       border: 2.5px solid #ffffff;
       color: #ffffff;
-      font-size: 0.72rem; font-weight: 900;
+      font-size: 0.76rem; font-weight: 900;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45);
-      z-index: 5; cursor: pointer;
-      transition: left 0.25s ease, top 0.25s ease, transform 0.15s ease;
+      z-index: 20; cursor: pointer; touch-action: manipulation;
+      transition: left 0.2s ease, top 0.2s ease, transform 0.15s ease;
     }
     .board-piece.selectable {
       animation: piecePulse 0.9s infinite alternate;
-      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.8), 0 6px 12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.85), 0 6px 12px rgba(0, 0, 0, 0.5);
     }
     @keyframes piecePulse {
       from { transform: scale(1); }
@@ -2110,6 +229,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
+      z-index: 6;
     }
     .staging-team-group {
       display: flex;
@@ -2127,26 +247,23 @@
       box-shadow: 0 0 10px rgba(253, 224, 71, 0.25);
     }
     .staging-piece-token {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: 2px solid #ffffff;
       color: #ffffff;
-      font-size: 0.68rem;
+      font-size: 0.7rem;
       font-weight: 900;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      touch-action: manipulation;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
     }
     .staging-piece-token.can-launch {
       animation: piecePulse 0.9s infinite alternate;
       box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.85);
-    }
-    .staging-piece-token.done {
-      opacity: 0.35;
-      cursor: default;
     }
 
     #turn-guide {
@@ -2157,6 +274,7 @@
       padding: 7px 14px; border-radius: 999px;
       font-size: 0.82rem; font-weight: 800;
       text-align: center;
+      z-index: 6;
     }
 
     /* 우측 컨트롤 + 채팅 + 로그 패널 */
@@ -2264,9 +382,9 @@
       .node { width: 24px; height: 24px; margin-left: -12px; margin-top: -12px; font-size: 0.6rem; }
       .node.corner { width: 28px; height: 28px; margin-left: -14px; margin-top: -14px; font-size: 0.58rem; }
       .node.center { width: 32px; height: 32px; margin-left: -16px; margin-top: -16px; font-size: 0.7rem; }
-      .board-piece { width: 20px; height: 20px; margin-left: -10px; margin-top: -10px; font-size: 0.62rem; }
+      .board-piece { width: 24px; height: 24px; margin-left: -12px; margin-top: -12px; font-size: 0.66rem; }
       #staging-dock { margin-top: 6px; padding: 5px 6px; gap: 5px; }
-      .staging-piece-token { width: 18px; height: 18px; font-size: 0.6rem; }
+      .staging-piece-token { width: 22px; height: 22px; font-size: 0.64rem; }
       #turn-guide { margin-top: 6px; font-size: 0.76rem; }
       .mobile-nav-tabs {
         display: grid;
@@ -3111,9 +1229,28 @@
       if (isHost && myAssignedTeam === 'ALL') return true;
       return Number(myAssignedTeam) === state.currentTeam;
     }
+    function passUnusableBackMovesIfNeeded(team) {
+      if (!team || !state.pendingMoves.length) return null;
+      var hasOnboard = team.pieces.some(function(p) { return p.status === 'onboard'; });
+      if (hasOnboard) return null;
+      var passedCount = 0;
+      state.pendingMoves = state.pendingMoves.filter(function(m) {
+        if (m.steps === -1) {
+          passedCount++;
+          return false;
+        }
+        return true;
+      });
+      if (passedCount > 0) {
+        state.selectedMoveIdx = state.pendingMoves.length > 0 ? 0 : null;
+        return '↩️ 판 위에 말이 없어 빽도 ' + passedCount + '건을 패스했습니다.';
+      }
+      return null;
+    }
     function advanceTurnOrFinish() {
       var team = state.teams[state.currentTeam];
-      if (team && team.pieces.every(function(p) { return p.status === 'goal'; })) {
+      if (!team) return null;
+      if (team.pieces.every(function(p) { return p.status === 'goal'; })) {
         SFX.win();
         var winToast = '🏆 축하합니다! ' + team.name + ' 최종 우승!!';
         showToast(winToast);
@@ -3123,6 +1260,7 @@
         state.selectedMoveIdx = null;
         return { toast: winToast, sound: 'win' };
       }
+      passUnusableBackMovesIfNeeded(team);
       if (!state.canThrow && state.pendingMoves.length === 0) {
         state.currentTeam = (state.currentTeam + 1) % config.teamCount;
         state.canThrow = true;
@@ -3241,14 +1379,11 @@
         state.canThrow = false;
       }
 
-      var hasOnboardPiece = team.pieces.some(function(p) { return p.status === 'onboard'; });
-      if (!state.canThrow && picked.steps === -1 && !hasOnboardPiece) {
-        state.pendingMoves.pop();
-        state.selectedMoveIdx = state.pendingMoves.length > 0 ? 0 : null;
-        var skipMsg = '↩️ 판 위에 말이 없어 빽도가 소모되고 다음 턴으로 넘어갑니다.';
-        addLog(skipMsg);
+      var passNote = passUnusableBackMovesIfNeeded(team);
+      if (passNote) {
+        addLog(passNote);
         if (!toastMsg) {
-          toastMsg = skipMsg;
+          toastMsg = passNote;
           showToast(toastMsg);
         }
         advanceTurnOrFinish();
@@ -3257,7 +1392,13 @@
       triggerBoardShake();
       broadcastState(toastMsg, soundToPlay);
     }
+
+    var lastPieceTapTime = 0;
     function handleMoveClick(pieceIdx) {
+      var now = Date.now();
+      if (now - lastPieceTapTime < 180) return;
+      lastPieceTapTime = now;
+
       if (!canIControlCurrentTurn()) {
         showToast('현재 내 팀의 차례가 아닙니다!');
         return;
@@ -3268,20 +1409,47 @@
         sendNetworkMessage({ type: 'ACTION_MOVE', teamIdx: state.currentTeam, pieceIdx: pieceIdx });
       }
     }
+
     function movePiece(pieceIdx) {
       if (!isHost) return;
-      if (state.selectedMoveIdx === null) {
-        showToast('먼저 이동할 윷 결과를 선택하세요!');
+      var team = state.teams[state.currentTeam];
+      if (!team) return;
+
+      var passNote = passUnusableBackMovesIfNeeded(team);
+      if (passNote) {
+        addLog(passNote);
+        advanceTurnOrFinish();
+        broadcastState(passNote, 'move');
         return;
       }
+
+      if (!state.pendingMoves.length) {
+        showToast('먼저 윷을 던져 이동 결과를 만드세요!');
+        return;
+      }
+
+      if (state.selectedMoveIdx === null || state.selectedMoveIdx < 0 || state.selectedMoveIdx >= state.pendingMoves.length) {
+        state.selectedMoveIdx = 0;
+      }
+
       var moveObj = state.pendingMoves[state.selectedMoveIdx];
-      var team = state.teams[state.currentTeam];
       var targetPiece = team.pieces[pieceIdx];
       if (!targetPiece || targetPiece.status === 'goal') return;
+
       if (targetPiece.status === 'waiting' && moveObj.steps === -1) {
-        showToast('대기 중인 말은 빽도로 출발할 수 없습니다!');
-        return;
+        var onboardIdx = team.pieces.findIndex(function(p) { return p.status === 'onboard'; });
+        if (onboardIdx !== -1) {
+          targetPiece = team.pieces[onboardIdx];
+          pieceIdx = onboardIdx;
+        } else {
+          var skipMsg = passUnusableBackMovesIfNeeded(team) || '↩️ 판 위에 말이 없어 빽도가 패스됩니다.';
+          addLog(skipMsg);
+          advanceTurnOrFinish();
+          broadcastState(skipMsg, 'move');
+          return;
+        }
       }
+
       var movingPieces = targetPiece.status === 'waiting'
         ? [targetPiece]
         : team.pieces.filter(function(p) { return p.status === 'onboard' && p.pos === targetPiece.pos; });
@@ -3341,6 +1509,22 @@
       }
       broadcastState(toastMsg, soundToPlay);
     }
+
+    function bindPiecePressEvents(el, pieceIdx, teamIdx) {
+      el.addEventListener('pointerdown', function(ev) {
+        ev.stopPropagation();
+        if (teamIdx === state.currentTeam) {
+          handleMoveClick(pieceIdx);
+        }
+      });
+      el.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        if (teamIdx === state.currentTeam) {
+          handleMoveClick(pieceIdx);
+        }
+      });
+    }
+
     function handleUseItemClick(teamIdx, itemIdx) {
       if (!canIControlCurrentTurn() || teamIdx !== state.currentTeam) {
         showToast('현재 내 팀의 차례일 때만 아이템을 사용할 수 있습니다!');
@@ -3506,9 +1690,7 @@
             token.style.background = t.color;
             token.textContent = String(item.pIdx + 1);
             token.title = t.name + ' 말' + (item.pIdx + 1) + ' (대기실)';
-            token.onclick = function() {
-              if (tIdx === state.currentTeam) handleMoveClick(item.pIdx);
-            };
+            bindPiecePressEvents(token, item.pIdx, tIdx);
             group.appendChild(token);
           });
         }
@@ -3549,9 +1731,7 @@
         el.style.top = node.y + '%';
         el.style.background = first.t.color;
         el.textContent = group.length > 1 ? 'x' + group.length : (first.pIdx + 1);
-        el.onclick = function() {
-          if (first.tIdx === state.currentTeam) handleMoveClick(first.pIdx);
-        };
+        bindPiecePressEvents(el, first.pIdx, first.tIdx);
         piecesLayer.appendChild(el);
       });
 
