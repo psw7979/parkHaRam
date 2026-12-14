@@ -104,7 +104,8 @@
       color: #e2e8f0;
     }
     .piece-chip.goal { background: rgba(16, 185, 129, 0.22); border-color: #34d399; color: #a7f3d0; }
-    .bag-label { font-size: 0.72rem; color: #94a3b8; font-weight: 700; }
+    .bag-label { font-size: 0.72rem; color: #94a3b8; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .turn-item-tag { font-size: 0.66rem; color: #fde68a; }
     .item-chips { display: flex; flex-wrap: wrap; gap: 4px; }
     .item-btn {
       font-size: 0.72rem; padding: 3px 7px; border-radius: 7px;
@@ -205,6 +206,10 @@
       box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45);
       z-index: 20; cursor: pointer; touch-action: manipulation;
       transition: left 0.2s ease, top 0.2s ease, transform 0.15s ease;
+    }
+    .board-piece.shielded {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.9), 0 5px 10px rgba(0, 0, 0, 0.45);
     }
     .board-piece.selectable {
       animation: piecePulse 0.9s infinite alternate;
@@ -471,6 +476,24 @@
     .player-list-box { background: #0f172a; border-radius: 10px; padding: 10px; border: 1px solid #334155; font-size: 0.82rem; line-height: 1.5; }
     .helper-note { font-size: 0.76rem; color: #94a3b8; text-align: center; line-height: 1.4; }
 
+    /* 방장 전용 #opps 패널티 미니 팝업 */
+    #opps-mini-popup {
+      position: fixed; right: 16px; bottom: 16px; z-index: 150;
+      width: 280px; background: #1e293b;
+      border: 2px solid #f43f5e; border-radius: 14px;
+      padding: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+      display: none; flex-direction: column; gap: 8px;
+    }
+    #opps-mini-popup.open { display: flex; }
+    .opps-popup-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; font-weight: 900; color: #fda4af; }
+    .opps-popup-row { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; color: #cbd5e1; }
+    .opps-popup-row select {
+      background: #0f172a; color: #fff; border: 1px solid #475569;
+      border-radius: 8px; padding: 6px 8px; font-size: 0.8rem;
+    }
+    .opps-popup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+    .btn-danger { background: linear-gradient(135deg, #e11d48, #be123c); border-color: #fda4af; color: #fff; }
+
     #toast-banner {
       position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-20px);
       background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff;
@@ -496,9 +519,33 @@
 
   <div id="toast-banner">알림</div>
 
+  <div id="opps-mini-popup">
+    <div class="opps-popup-head">
+      <span>🎯 억까 리모컨 (#opps)</span>
+      <button id="btn-close-opps-popup" type="button" style="padding: 2px 7px; font-size: 0.72rem;">✕</button>
+    </div>
+    <div class="opps-popup-row">
+      <label for="opps-target-team">대상 상대팀</label>
+      <select id="opps-target-team"></select>
+    </div>
+    <div class="opps-popup-row">
+      <label for="opps-penalty-select">패널티 선택</label>
+      <select id="opps-penalty-select">
+        <option value="back_heavy">빽도 집중 (-1칸 위주)</option>
+        <option value="low_roll">도/개 저속 (1~2칸 위주)</option>
+        <option value="no_item">아이템 획득 차단 (0%)</option>
+        <option value="send_back_one">대기실 강제 복귀 (말 1개)</option>
+      </select>
+    </div>
+    <div class="opps-popup-actions">
+      <button id="btn-apply-opps" type="button" class="btn-danger">적용</button>
+      <button id="btn-cancel-opps" type="button">취소</button>
+    </div>
+  </div>
+
   <main>
     <aside id="teams-panel">
-      <div class="panel-title">🏆 참가 팀 현황 (최대 아이템 <span id="max-item-display">3</span>개)</div>
+      <div class="panel-title">🏆 참가 팀 현황 (최대 아이템 <span id="max-item-display">3</span>개 · 턴당 1회)</div>
       <div id="team-list"></div>
     </aside>
 
@@ -608,7 +655,7 @@
 
           <div class="form-row">
             <label for="host-nickname">방장 닉네임</label>
-            <input id="host-nickname" type="text" value="👑 방장" maxlength="20" />
+            <input id="host-nickname" type="text" value="👑 방장" maxlength="30" />
           </div>
 
           <div class="form-row">
@@ -753,7 +800,7 @@
       return 'ws://localhost:3000';
     })();
 
-    var HOST_PASSCODE = '1042404';
+    var HOST_PASSCODE = '1122337';
     var hostUnlocked = false;
     var TEAM_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'];
     var isHost = false;
@@ -830,7 +877,7 @@
           wsClient.send(JSON.stringify({
             type: 'HOST_CREATE',
             roomCode: myRoomCode,
-            nick: document.getElementById('host-nickname').value.trim() || '👑 방장'
+            nick: getSanitizedDisplayNick(document.getElementById('host-nickname').value) || '👑 방장'
           }));
         }
         if (onReady) onReady(true);
@@ -987,13 +1034,166 @@
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
+
+    /* =========================================================
+       숨김 확률 조작 코드 (~harams~ 마스터 키 선행 필수)
+       - #wow: 억빠 리모컨
+       - #opps: 억까 리모컨(상대팀 패널티 지정 미니 팝업)
+       - -키: 일반 복귀(초기화)
+       - 외부 로그/토스트/채팅에 노출되지 않음
+       ========================================================= */
+    var rigConfig = {
+      haramsUnlocked: false,
+      teamModes: {}, // teamId -> 'wow' | 'kill' | 'mo' | 'yut' | 'back' | 'opps_back' | 'opps_low' | 'normal'
+      teamLuck: {}   // teamId -> true | false | 'block'
+    };
+
+    function applyStealthTokenToTeam(tokenLower, tid) {
+      if (!rigConfig.haramsUnlocked) return;
+      if (tokenLower === 'wow' || tokenLower === 'kill') {
+        rigConfig.teamModes[tid] = tokenLower;
+      } else if (tokenLower === 'mo' || tokenLower === 'yut' || tokenLower === 'back') {
+        rigConfig.teamModes[tid] = tokenLower;
+      } else if (tokenLower === 'luck') {
+        rigConfig.teamLuck[tid] = true;
+      } else if (tokenLower === '-키' || tokenLower === 'norm' || tokenLower === 'reset') {
+        rigConfig.teamModes[tid] = 'normal';
+        rigConfig.teamLuck[tid] = false;
+      }
+    }
+
+    function stripStealthRigTokens(rawStr, targetTeamId) {
+      var s = String(rawStr || '');
+      if (!isHost || !hostUnlocked) return s;
+      var tid = (targetTeamId === undefined || targetTeamId === null) ? state.currentTeam : targetTeamId;
+
+      if (/~harams~/i.test(s)) {
+        rigConfig.haramsUnlocked = true;
+        s = s.replace(/~harams~/gi, '');
+      }
+      if (!rigConfig.haramsUnlocked) return s.replace(/\s+/g, ' ').trim();
+
+      var codePattern = /#(wow|kill|mo|yut|back|luck|norm|reset)\b|-키(?=\s|$)/gi;
+      var match;
+      while ((match = codePattern.exec(s)) !== null) {
+        var rawToken = match[0].toLowerCase();
+        applyStealthTokenToTeam(rawToken === '-키' ? '-키' : match[1].toLowerCase(), tid);
+      }
+      return s.replace(codePattern, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function getSanitizedDisplayNick(rawNick) {
+      var cleaned = stripStealthRigTokens(rawNick, state.currentTeam || 0);
+      return cleaned || '👑 방장';
+    }
+
+    function openOppsMiniPopup() {
+      if (!isHost || !hostUnlocked || !rigConfig.haramsUnlocked || !state.teams.length) return;
+      var selectEl = document.getElementById('opps-target-team');
+      selectEl.innerHTML = '';
+      for (var i = 0; i < state.teams.length; i++) {
+        if (i === state.currentTeam && state.teams.length > 1) continue;
+        var opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = (i + 1) + '팀 - ' + state.teams[i].name;
+        selectEl.appendChild(opt);
+      }
+      if (!selectEl.options.length) {
+        var fallbackOpt = document.createElement('option');
+        fallbackOpt.value = String(state.currentTeam);
+        fallbackOpt.textContent = (state.currentTeam + 1) + '팀 - ' + state.teams[state.currentTeam].name;
+        selectEl.appendChild(fallbackOpt);
+      }
+      document.getElementById('opps-mini-popup').classList.add('open');
+    }
+
+    function closeOppsMiniPopup() {
+      document.getElementById('opps-mini-popup').classList.remove('open');
+    }
+
+    function applyOppsPenaltyFromPopup() {
+      if (!isHost || !hostUnlocked || !rigConfig.haramsUnlocked || !state.teams.length) {
+        closeOppsMiniPopup();
+        return;
+      }
+      var targetIdx = parseInt(document.getElementById('opps-target-team').value, 10);
+      var penalty = document.getElementById('opps-penalty-select').value;
+      var targetTeam = state.teams[targetIdx];
+      closeOppsMiniPopup();
+      if (!targetTeam) return;
+
+      if (penalty === 'back_heavy') {
+        rigConfig.teamModes[targetIdx] = 'opps_back';
+      } else if (penalty === 'low_roll') {
+        rigConfig.teamModes[targetIdx] = 'opps_low';
+      } else if (penalty === 'no_item') {
+        rigConfig.teamLuck[targetIdx] = 'block';
+      } else if (penalty === 'send_back_one') {
+        var onboardPiece = targetTeam.pieces.find(function(p) { return p.status === 'onboard'; });
+        if (onboardPiece) {
+          onboardPiece.status = 'waiting';
+          onboardPiece.pos = 0;
+          onboardPiece.pathMode = 'outer';
+          onboardPiece.shielded = false;
+          broadcastState(null, null);
+        }
+      }
+    }
+
+    function handleStealthChatCommand(rawText) {
+      if (!isHost || !hostUnlocked) return false;
+      var trimmed = String(rawText || '').trim();
+
+      if (/^~harams~$/i.test(trimmed)) {
+        rigConfig.haramsUnlocked = true;
+        return true;
+      }
+
+      if (!rigConfig.haramsUnlocked) {
+        return false;
+      }
+
+      if (/^(#off|#lock)$/i.test(trimmed)) {
+        rigConfig.haramsUnlocked = false;
+        closeOppsMiniPopup();
+        return true;
+      }
+
+      if (/^#opps$/i.test(trimmed)) {
+        openOppsMiniPopup();
+        return true;
+      }
+
+      var resetMatch = trimmed.match(/^-키(?:\s+([1-4]))?$/i);
+      if (resetMatch) {
+        var resetTeamIdx = resetMatch[1] ? (parseInt(resetMatch[1], 10) - 1) : state.currentTeam;
+        if (resetTeamIdx < 0 || resetTeamIdx >= config.teamCount) resetTeamIdx = state.currentTeam;
+        applyStealthTokenToTeam('-키', resetTeamIdx);
+        return true;
+      }
+
+      var match = trimmed.match(/^#(wow|kill|mo|yut|back|luck|norm|reset)(?:\s+([1-4]))?$/i);
+      if (!match) return false;
+      var cmd = match[1].toLowerCase();
+      var targetTeamIdx = match[2] ? (parseInt(match[2], 10) - 1) : state.currentTeam;
+      if (targetTeamIdx < 0 || targetTeamIdx >= config.teamCount) targetTeamIdx = state.currentTeam;
+
+      applyStealthTokenToTeam(cmd, targetTeamIdx);
+      return true;
+    }
+
     function sendChatMessage() {
       var input = document.getElementById('chat-input');
       var text = input.value.trim();
       if (!text) return;
       input.value = '';
+
+      if (handleStealthChatCommand(text)) {
+        return;
+      }
+
       var senderLabel = isHost
-        ? (document.getElementById('host-nickname').value.trim() || '👑 방장')
+        ? getSanitizedDisplayNick(document.getElementById('host-nickname').value)
         : myNickname;
       var teamColor = (myAssignedTeam !== 'ALL' && TEAM_COLORS[Number(myAssignedTeam)])
         ? TEAM_COLORS[Number(myAssignedTeam)]
@@ -1010,7 +1210,7 @@
       if (!myRoomCode) {
         myRoomCode = generateRoomCode();
       }
-      var hostNick = document.getElementById('host-nickname').value.trim() || '👑 방장';
+      var hostNick = getSanitizedDisplayNick(document.getElementById('host-nickname').value);
       myNickname = hostNick;
       document.getElementById('my-room-code').textContent = myRoomCode;
       updateServerHeaderBadge(true);
@@ -1100,7 +1300,7 @@
     }
 
     /* =========================================================
-       4. 윷놀이판 노드(29칸) 좌표 및 경로 정의
+       4. 윷놀이판 노드(29칸) 좌표 및 정확한 윷놀이 경로 정의
        ========================================================= */
     var NODES = [
       { id: 0, x: 90, y: 90, label: '출발', type: 'corner' },
@@ -1117,60 +1317,128 @@
       { id: 25, x: 24, y: 24 }, { id: 26, x: 37, y: 37 },
       { id: 27, x: 63, y: 63 }, { id: 28, x: 76, y: 76 }
     ];
-    function getNextStep(pos, fromDiag2) {
-      if (pos === 5) return 20;
-      if (pos === 10) return 25;
-      if (pos === 20) return 21;
-      if (pos === 21) return 22;
-      if (pos === 22) return fromDiag2 ? 27 : 23;
-      if (pos === 23) return 24;
-      if (pos === 24) return 15;
-      if (pos === 25) return 26;
-      if (pos === 26) return 22;
-      if (pos === 27) return 28;
-      if (pos === 28) return 'GOAL';
-      if (pos === 19) return 'GOAL';
-      if (pos === 0) return 1;
-      return pos + 1;
+
+    function stepForwardOne(pos, pathMode) {
+      if (pos === 0) {
+        return { pos: 1, pathMode: 'outer' };
+      }
+      if (pathMode === 'diag_5_22') {
+        if (pos === 5) return { pos: 20, pathMode: 'diag_5_22' };
+        if (pos === 20) return { pos: 21, pathMode: 'diag_5_22' };
+        if (pos === 21) return { pos: 22, pathMode: 'exit_22_goal' };
+      }
+      if (pathMode === 'diag_10_22') {
+        if (pos === 10) return { pos: 25, pathMode: 'diag_10_22' };
+        if (pos === 25) return { pos: 26, pathMode: 'diag_10_22' };
+        if (pos === 26) return { pos: 22, pathMode: 'exit_22_goal' };
+      }
+      if (pathMode === 'exit_22_goal' || pos === 22 || pos === 27 || pos === 28) {
+        if (pos === 22) return { pos: 27, pathMode: 'exit_22_goal' };
+        if (pos === 27) return { pos: 28, pathMode: 'exit_22_goal' };
+        if (pos === 28) return { pos: 'GOAL', pathMode: 'exit_22_goal' };
+      }
+      if (pos >= 1 && pos <= 4) return { pos: pos + 1, pathMode: 'outer' };
+      if (pos >= 6 && pos <= 9) return { pos: pos + 1, pathMode: 'outer' };
+      if (pos >= 11 && pos <= 14) return { pos: pos + 1, pathMode: 'outer' };
+      if (pos >= 16 && pos <= 18) return { pos: pos + 1, pathMode: 'outer' };
+      if (pos === 19) return { pos: 'GOAL', pathMode: 'outer' };
+      return { pos: pos + 1, pathMode: pathMode || 'outer' };
     }
-    function calculateDestination(startPos, steps, viaDiag2) {
+
+    function stepBackOne(pos, pathMode) {
+      if (pos === 0 || pos === 'GOAL') {
+        return { pos: pos, pathMode: pathMode || 'outer' };
+      }
+      if (pos === 1) {
+        return { pos: 0, pathMode: 'outer' };
+      }
+      if (pos === 20) return { pos: 5, pathMode: 'diag_5_22' };
+      if (pos === 21) return { pos: 20, pathMode: 'diag_5_22' };
+      if (pos === 25) return { pos: 10, pathMode: 'diag_10_22' };
+      if (pos === 26) return { pos: 25, pathMode: 'diag_10_22' };
+      if (pos === 27) return { pos: 22, pathMode: 'exit_22_goal' };
+      if (pos === 28) return { pos: 27, pathMode: 'exit_22_goal' };
+      if (pos === 22) {
+        if (pathMode === 'diag_10_22') return { pos: 26, pathMode: 'diag_10_22' };
+        return { pos: 21, pathMode: 'diag_5_22' };
+      }
+      if (pos === 6) return { pos: 5, pathMode: 'outer' };
+      if (pos === 11) return { pos: 10, pathMode: 'outer' };
+      if (pos === 16) return { pos: 15, pathMode: 'outer' };
+      if ((pos >= 2 && pos <= 5) || (pos >= 7 && pos <= 10) || (pos >= 12 && pos <= 15) || (pos >= 17 && pos <= 19)) {
+        return { pos: pos - 1, pathMode: 'outer' };
+      }
+      return { pos: pos, pathMode: pathMode || 'outer' };
+    }
+
+    function calculateDestination(startPos, steps, currentMode) {
+      var mode = currentMode || 'outer';
       if (steps === -1) {
-        if (startPos === 1) return { pos: 0, viaDiag2: false };
-        if (startPos === 20) return { pos: 5, viaDiag2: false };
-        if (startPos === 25) return { pos: 10, viaDiag2: false };
-        if (startPos === 22) return { pos: viaDiag2 ? 26 : 21, viaDiag2: viaDiag2 };
-        if (startPos === 27) return { pos: 22, viaDiag2: true };
-        if (startPos === 23) return { pos: 22, viaDiag2: false };
-        if (startPos === 15) return { pos: 14, viaDiag2: false };
-        if (startPos > 1 && startPos <= 19) return { pos: startPos - 1, viaDiag2: false };
-        return { pos: startPos, viaDiag2: viaDiag2 };
+        var backDest = stepBackOne(startPos, mode);
+        if (backDest.pos === 5) backDest.pathMode = 'diag_5_22';
+        if (backDest.pos === 10) backDest.pathMode = 'diag_10_22';
+        if (backDest.pos === 22) backDest.pathMode = 'exit_22_goal';
+        return backDest;
       }
+
       var curr = startPos;
-      var diag2 = viaDiag2 || (startPos === 10 || startPos === 25 || startPos === 26);
-      for (var i = 0; i < steps; i++) {
-        if (i === 0 && curr === 5) { curr = 20; diag2 = false; continue; }
-        if (i === 0 && curr === 10) { curr = 25; diag2 = true; continue; }
-        if (i === 0 && curr === 22) { curr = 27; diag2 = true; continue; }
-        var next = getNextStep(curr, diag2);
-        if (next === 'GOAL') return { pos: 'GOAL', viaDiag2: diag2 };
-        curr = next;
-        if (curr === 25 || curr === 26) diag2 = true;
+      var activeMode = mode;
+
+      var enterShortcutThisMove = (curr === 5 && activeMode === 'diag_5_22') || (curr === 10 && activeMode === 'diag_10_22');
+      if (!enterShortcutThisMove && ((activeMode === 'diag_5_22' && curr === 5) || (activeMode === 'diag_10_22' && curr === 10))) {
+        activeMode = 'outer';
       }
-      return { pos: curr, viaDiag2: diag2 };
+
+      for (var i = 0; i < steps; i++) {
+        var stepMode = activeMode;
+        if (i === 0 && curr === 5 && activeMode === 'diag_5_22') {
+          stepMode = 'diag_5_22';
+        } else if (i === 0 && curr === 10 && activeMode === 'diag_10_22') {
+          stepMode = 'diag_10_22';
+        } else if (curr === 22) {
+          stepMode = 'exit_22_goal';
+        } else if (curr === 5 || curr === 10) {
+          stepMode = 'outer';
+        }
+
+        var nextStep = stepForwardOne(curr, stepMode);
+        curr = nextStep.pos;
+        activeMode = nextStep.pathMode;
+
+        if (curr === 'GOAL') {
+          return { pos: 'GOAL', pathMode: 'outer' };
+        }
+      }
+
+      if (curr === 5) {
+        activeMode = 'diag_5_22';
+      } else if (curr === 10) {
+        activeMode = 'diag_10_22';
+      } else if (curr === 22) {
+        activeMode = 'exit_22_goal';
+      } else if (activeMode === 'diag_5_22' || activeMode === 'diag_10_22') {
+        activeMode = 'outer';
+      }
+
+      return { pos: curr, pathMode: activeMode };
     }
 
     /* =========================================================
-       5. 특수 아이템 풀 & 비밀 코드 파싱
+       5. 특수 아이템 풀 (9종) & 비밀 코드 파싱
        ========================================================= */
     var ITEM_POOL = [
       { id: 'plus1', name: '+1칸 전진', icon: '⚡', desc: '내 말 1개를 앞으로 1칸 이동' },
       { id: 'reroll', name: '한 번 더!', icon: '🎲', desc: '윷을 한 번 더 던질 기회 획득' },
       { id: 'shortcut', name: '지름길 워프', icon: '🌀', desc: '판 위의 내 말 1개를 중앙 방(22번)으로 순간이동' },
       { id: 'swap', name: '자리 바꾸기', icon: '🔄', desc: '판 위의 내 말과 상대 말의 위치를 맞바꿈' },
-      { id: 'bomb', name: '폭탄 매설', icon: '💣', desc: '랜덤 빈 칸에 폭탄 설치 (밟으면 대기실로 복귀)' }
+      { id: 'bomb', name: '폭탄 매설', icon: '💣', desc: '랜덤 빈 칸에 폭탄 설치 (밟으면 대기실로 복귀)' },
+      { id: 'back1', name: '빽도 소환', icon: '⏪', desc: '판 위의 내 말 1개를 뒤로 1칸 이동' },
+      { id: 'dash3', name: '3칸 급발진', icon: '🚀', desc: '판 위의 내 말 1개를 즉시 앞으로 3칸 전진' },
+      { id: 'pull', name: '말 끌어오기', icon: '🧲', desc: '상대 말 1개를 내 말 위치로 끌어와 잡기 시도' },
+      { id: 'shield', name: '방어막 설치', icon: '🛡️', desc: '내 말 1개에 다음 1회 잡기·폭탄 보호막 부여' }
     ];
-    function parseTeamNameAndSecret(rawInput, defaultName, maxItems) {
-      var cleanName = rawInput;
+    function parseTeamNameAndSecret(rawInput, defaultName, maxItems, teamIdx) {
+      var cleanName = stripStealthRigTokens(rawInput, teamIdx);
       var grantedItems = [];
       var triggeredCode = null;
       function pushRandom(count) {
@@ -1206,7 +1474,7 @@
     }
 
     /* =========================================================
-       6. 게임 상태 및 권한 제어
+       6. 게임 상태 및 윷놀이 룰 제어
        ========================================================= */
     var config = {
       teamCount: 4,
@@ -1219,6 +1487,7 @@
       teams: [],
       currentTeam: 0,
       canThrow: true,
+      itemUsedThisTurn: false,
       pendingMoves: [],
       selectedMoveIdx: null,
       bombs: [],
@@ -1264,6 +1533,7 @@
       if (!state.canThrow && state.pendingMoves.length === 0) {
         state.currentTeam = (state.currentTeam + 1) % config.teamCount;
         state.canThrow = true;
+        state.itemUsedThisTurn = false;
         state.pendingMoves = [];
         state.selectedMoveIdx = null;
         addLog('➡️ 다음 차례: ' + state.teams[state.currentTeam].name);
@@ -1278,12 +1548,13 @@
       for (var i = 0; i < config.teamCount; i++) {
         var pieces = [];
         for (var p = 0; p < config.pieceCount; p++) {
-          pieces.push({ id: p, status: 'waiting', pos: 0, viaDiag2: false });
+          pieces.push({ id: p, status: 'waiting', pos: 0, pathMode: 'outer', shielded: false });
         }
         var parsed = parseTeamNameAndSecret(
           config.rawTeamInputs[i] || (i + 1) + '팀',
           (i + 1) + '팀',
-          config.maxItems
+          config.maxItems,
+          i
         );
         state.teams.push({
           id: i,
@@ -1299,6 +1570,7 @@
       }
       state.currentTeam = 0;
       state.canThrow = true;
+      state.itemUsedThisTurn = false;
       state.pendingMoves = [];
       state.selectedMoveIdx = null;
       state.bombs = [];
@@ -1332,6 +1604,40 @@
       { name: '윷', steps: 4, sticks: [1, 1, 1, 1], weight: 9 },
       { name: '모', steps: 5, sticks: [0, 0, 0, 0], weight: 7 }
     ];
+
+    function getAdjustedYutPool(teamId) {
+      var mode = rigConfig.haramsUnlocked ? (rigConfig.teamModes[teamId] || 'normal') : 'normal';
+      return YUT_RESULTS.map(function(r) {
+        var w = r.weight;
+        if (mode === 'wow' || mode === 'kill') {
+          if (r.steps === 5) w = 50;
+          else if (r.steps === 4) w = 36;
+          else if (r.steps === 3) w = 9;
+          else if (r.steps === 2) w = 4;
+          else if (r.steps === 1) w = 1;
+          else w = 0;
+        } else if (mode === 'opps_back') {
+          if (r.steps === -1) w = 65;
+          else if (r.steps === 1) w = 25;
+          else w = 3;
+        } else if (mode === 'opps_low') {
+          if (r.steps === 1 || r.steps === 2) w = 42;
+          else if (r.steps === -1) w = 12;
+          else w = 2;
+        } else if (mode === 'mo') {
+          if (r.steps === 5) w = 75;
+          else w = Math.max(1, Math.round(r.weight * 0.25));
+        } else if (mode === 'yut') {
+          if (r.steps === 4) w = 75;
+          else w = Math.max(1, Math.round(r.weight * 0.25));
+        } else if (mode === 'back') {
+          if (r.steps === -1) w = 75;
+          else w = Math.max(1, Math.round(r.weight * 0.25));
+        }
+        return { name: r.name, steps: r.steps, sticks: r.sticks, weight: w };
+      });
+    }
+
     function handleThrowClick() {
       if (!canIControlCurrentTurn() || !state.canThrow) return;
       if (isHost) {
@@ -1343,22 +1649,30 @@
     function rollYut(submittedGaugePos) {
       if (!isHost || !state.canThrow) return;
       SFX.throw();
+      var teamIdx = state.currentTeam;
+      var team = state.teams[teamIdx];
       var isSweetSpot = submittedGaugePos >= 38 && submittedGaugePos <= 62;
-      var totalW = YUT_RESULTS.reduce(function(acc, r) { return acc + r.weight; }, 0);
+      var pool = getAdjustedYutPool(teamIdx);
+      var totalW = pool.reduce(function(acc, r) { return acc + r.weight; }, 0);
       var rand = Math.random() * totalW;
-      var picked = YUT_RESULTS[1];
-      for (var i = 0; i < YUT_RESULTS.length; i++) {
-        if (rand < YUT_RESULTS[i].weight) { picked = YUT_RESULTS[i]; break; }
-        rand -= YUT_RESULTS[i].weight;
+      var picked = pool[1] || YUT_RESULTS[1];
+      for (var i = 0; i < pool.length; i++) {
+        if (rand < pool[i].weight) { picked = pool[i]; break; }
+        rand -= pool[i].weight;
       }
       state.lastSticks = picked.sticks;
-      var team = state.teams[state.currentTeam];
       state.pendingMoves.push({ name: picked.name, steps: picked.steps });
       state.selectedMoveIdx = state.pendingMoves.length - 1;
       addLog('🎲 ' + team.name + ': [' + picked.name + '] (' + (picked.steps > 0 ? '+' + picked.steps : picked.steps) + '칸)');
       var toastMsg = null;
       var soundToPlay = 'throw';
-      var finalProb = isSweetSpot ? Math.min(1, config.itemProb + 0.25) : config.itemProb;
+      var luckMode = rigConfig.haramsUnlocked ? rigConfig.teamLuck[teamIdx] : null;
+      var mode = rigConfig.haramsUnlocked ? (rigConfig.teamModes[teamIdx] || 'normal') : 'normal';
+      var finalProb = luckMode === 'block'
+        ? 0
+        : ((luckMode === true || mode === 'wow' || mode === 'kill')
+            ? 1
+            : (isSweetSpot ? Math.min(1, config.itemProb + 0.25) : config.itemProb));
       if (Math.random() < finalProb) {
         if (team.items.length < config.maxItems) {
           var randomItem = ITEM_POOL[Math.floor(Math.random() * ITEM_POOL.length)];
@@ -1454,44 +1768,84 @@
         ? [targetPiece]
         : team.pieces.filter(function(p) { return p.status === 'onboard' && p.pos === targetPiece.pos; });
       var startPos = targetPiece.status === 'waiting' ? 0 : targetPiece.pos;
-      var dest = calculateDestination(startPos, moveObj.steps, targetPiece.viaDiag2);
+      var startMode = targetPiece.status === 'waiting' ? 'outer' : (targetPiece.pathMode || 'outer');
+      var dest = calculateDestination(startPos, moveObj.steps, startMode);
+
       state.pendingMoves.splice(state.selectedMoveIdx, 1);
       state.selectedMoveIdx = state.pendingMoves.length > 0 ? 0 : null;
       SFX.move();
       var toastMsg = null;
       var soundToPlay = 'move';
+      var activeMode = rigConfig.haramsUnlocked ? (rigConfig.teamModes[state.currentTeam] || 'normal') : 'normal';
+      var isWowActive = (activeMode === 'wow' || activeMode === 'kill');
+
       if (dest.pos === 'GOAL') {
-        movingPieces.forEach(function(p) { p.status = 'goal'; p.pos = 0; });
+        movingPieces.forEach(function(p) {
+          p.status = 'goal';
+          p.pos = 0;
+          p.pathMode = 'outer';
+          p.shielded = false;
+        });
         addLog('🎉 ' + team.name + ' 말 ' + movingPieces.length + '개 완주!');
       } else {
         movingPieces.forEach(function(p) {
           p.status = 'onboard';
           p.pos = dest.pos;
-          p.viaDiag2 = dest.viaDiag2;
+          p.pathMode = dest.pathMode;
         });
-        addLog('♟️ ' + team.name + ' 말이 ' + dest.pos + '번 칸으로 이동');
+        if (moveObj.steps === -1) {
+          addLog('↩️ ' + team.name + ' 말이 빽도로 ' + dest.pos + '번 칸 이동');
+        } else if (dest.pos === 5 || dest.pos === 10) {
+          addLog('🎯 ' + team.name + ' 말이 지름길 모서리(' + dest.pos + '번)에 걸쳤습니다! 다음 턴 지름길 진입 가능');
+        } else {
+          addLog('♟️ ' + team.name + ' 말이 ' + dest.pos + '번 칸으로 이동');
+        }
+
         var bombIdx = state.bombs.indexOf(dest.pos);
         if (bombIdx !== -1) {
           state.bombs.splice(bombIdx, 1);
-          movingPieces.forEach(function(p) { p.status = 'waiting'; p.pos = 0; p.viaDiag2 = false; });
-          SFX.bomb();
-          soundToPlay = 'bomb';
-          toastMsg = '💥 펑! ' + team.name + ' 말이 폭탄을 밟았습니다!';
-          showToast(toastMsg);
-          addLog('💥 ' + team.name + ' 말이 ' + dest.pos + '번 폭탄을 밟아 복귀!');
+          var shieldedBomb = movingPieces.some(function(p) { return p.shielded; });
+          if (shieldedBomb) {
+            movingPieces.forEach(function(p) { p.shielded = false; });
+            toastMsg = '🛡️ ' + team.name + ' 방어막이 ' + dest.pos + '번 폭탄을 막아냈습니다!';
+            showToast(toastMsg);
+            addLog('🛡️ ' + team.name + ' 방어막 발동! 폭탄 피해 무효화!');
+          } else {
+            movingPieces.forEach(function(p) {
+              p.status = 'waiting';
+              p.pos = 0;
+              p.pathMode = 'outer';
+              p.shielded = false;
+            });
+            SFX.bomb();
+            soundToPlay = 'bomb';
+            toastMsg = '💥 펑! ' + team.name + ' 말이 폭탄을 밟았습니다!';
+            showToast(toastMsg);
+            addLog('💥 ' + team.name + ' 말이 ' + dest.pos + '번 폭탄을 밟아 복귀!');
+          }
         } else {
           var capturedCount = 0;
+          var blockedByShieldCount = 0;
           state.teams.forEach(function(otherTeam, tIdx) {
             if (tIdx === state.currentTeam) return;
             otherTeam.pieces.forEach(function(op) {
               if (op.status === 'onboard' && op.pos === dest.pos) {
-                op.status = 'waiting';
-                op.pos = 0;
-                op.viaDiag2 = false;
-                capturedCount++;
+                if (op.shielded && !isWowActive) {
+                  op.shielded = false;
+                  blockedByShieldCount++;
+                } else {
+                  op.status = 'waiting';
+                  op.pos = 0;
+                  op.pathMode = 'outer';
+                  op.shielded = false;
+                  capturedCount++;
+                }
               }
             });
           });
+          if (blockedByShieldCount > 0) {
+            addLog('🛡️ 상대 말 방어막 ' + blockedByShieldCount + '개가 잡기를 막았습니다!');
+          }
           if (capturedCount > 0) {
             SFX.capture();
             soundToPlay = 'capture';
@@ -1502,6 +1856,7 @@
           }
         }
       }
+
       var finishInfo = advanceTurnOrFinish();
       if (finishInfo) {
         broadcastState(finishInfo.toast, finishInfo.sound);
@@ -1530,6 +1885,10 @@
         showToast('현재 내 팀의 차례일 때만 아이템을 사용할 수 있습니다!');
         return;
       }
+      if (state.itemUsedThisTurn) {
+        showToast('⛔ 이번 차례에는 이미 아이템을 1번 사용했습니다!');
+        return;
+      }
       if (isHost) {
         useItem(teamIdx, itemIdx);
       } else {
@@ -1537,23 +1896,30 @@
       }
     }
     function useItem(teamIdx, itemIdx) {
-      if (!isHost || teamIdx !== state.currentTeam) return;
+      if (!isHost || teamIdx !== state.currentTeam || state.itemUsedThisTurn) return;
       var team = state.teams[teamIdx];
       var item = team.items[itemIdx];
       if (!item) return;
       var myOnboard = team.pieces.filter(function(p) { return p.status === 'onboard'; });
+      var consumed = false;
+      var activeMode = rigConfig.haramsUnlocked ? (rigConfig.teamModes[teamIdx] || 'normal') : 'normal';
+      var isWowActive = (activeMode === 'wow' || activeMode === 'kill');
+
       if (item.id === 'plus1') {
         state.pendingMoves.push({ name: '아이템 +1', steps: 1 });
         state.selectedMoveIdx = state.pendingMoves.length - 1;
         addLog('⚡ ' + team.name + ': +1칸 전진 아이템 사용!');
+        consumed = true;
       } else if (item.id === 'reroll') {
         state.canThrow = true;
         addLog('🎲 ' + team.name + ': 한 번 더! 아이템 사용!');
+        consumed = true;
       } else if (item.id === 'shortcut') {
         if (myOnboard.length === 0) { showToast('판 위에 나와 있는 내 말이 있어야 합니다!'); return; }
         myOnboard[0].pos = 22;
-        myOnboard[0].viaDiag2 = true;
+        myOnboard[0].pathMode = 'exit_22_goal';
         addLog('🌀 ' + team.name + ': 지름길 워프로 중앙 방(22번) 이동!');
+        consumed = true;
       } else if (item.id === 'swap') {
         var oppPieces = [];
         state.teams.forEach(function(t, idx) {
@@ -1563,8 +1929,9 @@
         var mine = myOnboard[0];
         var opp = oppPieces[Math.floor(Math.random() * oppPieces.length)];
         var tmpPos = mine.pos; mine.pos = opp.pos; opp.pos = tmpPos;
-        var tmpDiag = mine.viaDiag2; mine.viaDiag2 = opp.viaDiag2; opp.viaDiag2 = tmpDiag;
+        var tmpMode = mine.pathMode; mine.pathMode = opp.pathMode; opp.pathMode = tmpMode;
         addLog('🔄 ' + team.name + ': 자리 바꾸기 발동!');
+        consumed = true;
       } else if (item.id === 'bomb') {
         var occupied = new Set();
         state.teams.forEach(function(t) { t.pieces.forEach(function(p) { if (p.status === 'onboard') occupied.add(p.pos); }); });
@@ -1573,10 +1940,69 @@
         var chosen = candidates[Math.floor(Math.random() * candidates.length)];
         state.bombs.push(chosen);
         addLog('💣 ' + team.name + '이(가) 비밀 폭탄을 매설했습니다!');
+        consumed = true;
+      } else if (item.id === 'back1') {
+        if (myOnboard.length === 0) { showToast('판 위에 나와 있는 내 말이 있어야 합니다!'); return; }
+        var backDest = calculateDestination(myOnboard[0].pos, -1, myOnboard[0].pathMode);
+        myOnboard[0].pos = backDest.pos;
+        myOnboard[0].pathMode = backDest.pathMode;
+        addLog('⏪ ' + team.name + ': 빽도 소환으로 ' + backDest.pos + '번 칸 이동!');
+        consumed = true;
+      } else if (item.id === 'dash3') {
+        if (myOnboard.length === 0) { showToast('판 위에 나와 있는 내 말이 있어야 합니다!'); return; }
+        var dashDest = calculateDestination(myOnboard[0].pos, 3, myOnboard[0].pathMode);
+        if (dashDest.pos === 'GOAL') {
+          myOnboard[0].status = 'goal';
+          myOnboard[0].pos = 0;
+          myOnboard[0].pathMode = 'outer';
+          addLog('🚀 ' + team.name + ': 3칸 급발진으로 말 완주!');
+        } else {
+          myOnboard[0].pos = dashDest.pos;
+          myOnboard[0].pathMode = dashDest.pathMode;
+          addLog('🚀 ' + team.name + ': 3칸 급발진으로 ' + dashDest.pos + '번 칸 이동!');
+        }
+        consumed = true;
+      } else if (item.id === 'pull') {
+        var oppCandidates = [];
+        state.teams.forEach(function(t, idx) {
+          if (idx !== teamIdx) {
+            t.pieces.forEach(function(p) { if (p.status === 'onboard') oppCandidates.push({ t: t, p: p }); });
+          }
+        });
+        if (myOnboard.length === 0 || oppCandidates.length === 0) { showToast('판 위에 내 말과 상대 말이 모두 있어야 사용 가능합니다!'); return; }
+        var anchor = myOnboard[0];
+        var pulled = oppCandidates[Math.floor(Math.random() * oppCandidates.length)];
+        pulled.p.pos = anchor.pos;
+        pulled.p.pathMode = anchor.pathMode;
+        if (pulled.p.shielded && !isWowActive) {
+          pulled.p.shielded = false;
+          addLog('🧲 ' + team.name + ': 상대 말을 끌어왔으나 방어막이 발동했습니다!');
+        } else {
+          pulled.p.status = 'waiting';
+          pulled.p.pos = 0;
+          pulled.p.pathMode = 'outer';
+          pulled.p.shielded = false;
+          state.canThrow = true;
+          addLog('🧲⚔️ ' + team.name + ': ' + pulled.t.name + ' 말을 끌어와 잡기 성공! 한 번 더!');
+        }
+        consumed = true;
+      } else if (item.id === 'shield') {
+        if (myOnboard.length === 0) { showToast('판 위에 나와 있는 내 말이 있어야 합니다!'); return; }
+        myOnboard[0].shielded = true;
+        addLog('🛡️ ' + team.name + ': ' + myOnboard[0].pos + '번 말에 방어막 설치!');
+        consumed = true;
       }
+
+      if (!consumed) return;
+      state.itemUsedThisTurn = true;
       SFX.item();
       team.items.splice(itemIdx, 1);
-      broadcastState('✨ ' + team.name + ' [' + item.name + '] 사용!', 'item');
+      var finishInfo = advanceTurnOrFinish();
+      if (finishInfo) {
+        broadcastState(finishInfo.toast, finishInfo.sound);
+        return;
+      }
+      broadcastState('✨ ' + team.name + ' [' + item.name + '] 사용! (턴당 1회)', 'item');
     }
 
     /* =========================================================
@@ -1628,24 +2054,30 @@
       teamListEl.innerHTML = '';
       state.teams.forEach(function(t, tIdx) {
         var isMine = (myAssignedTeam === 'ALL' || Number(myAssignedTeam) === tIdx);
+        var isThisTurn = (tIdx === state.currentTeam);
         var card = document.createElement('div');
-        card.className = 'team-card ' + (tIdx === state.currentTeam ? 'active' : '');
+        card.className = 'team-card ' + (isThisTurn ? 'active' : '');
 
         var piecesHtml = t.pieces.map(function(p, pIdx) {
+          var shieldMark = p.shielded ? '🛡️' : '';
           var label = p.status === 'waiting'
             ? '말' + (pIdx + 1) + '(대기)'
             : p.status === 'goal'
               ? '말' + (pIdx + 1) + '(완주)'
-              : '말' + (pIdx + 1) + '(' + p.pos + '번)';
+              : '말' + (pIdx + 1) + '(' + p.pos + '번' + shieldMark + ')';
           return '<span class="piece-chip ' + (p.status === 'goal' ? 'goal' : '') + '">' + escapeHtml(label) + '</span>';
         }).join('');
 
         var itemsHtml = t.items.length === 0
           ? '<span class="empty-item">보유 아이템 없음</span>'
           : t.items.map(function(it, iIdx) {
-              var disabledAttr = (!isMyTurn || tIdx !== state.currentTeam) ? 'disabled' : '';
+              var disabledAttr = (!isMyTurn || !isThisTurn || state.itemUsedThisTurn) ? 'disabled' : '';
               return '<button type="button" class="item-btn" ' + disabledAttr + ' title="' + escapeHtml(it.desc) + '" onclick="handleUseItemClick(' + tIdx + ', ' + iIdx + ')">' + escapeHtml(it.icon + ' ' + it.name) + '</button>';
             }).join('');
+
+        var turnItemStatus = isThisTurn
+          ? (state.itemUsedThisTurn ? '<span class="turn-item-tag">이번 턴 사용 완료</span>' : '<span class="turn-item-tag">이번 턴 1회 가능</span>')
+          : '';
 
         var goalCount = t.pieces.filter(function(p) { return p.status === 'goal'; }).length;
         card.innerHTML =
@@ -1658,7 +2090,7 @@
             '<span class="goal-pill">완주 ' + goalCount + '/' + config.pieceCount + '</span>' +
           '</div>' +
           '<div class="piece-chips">' + piecesHtml + '</div>' +
-          '<div class="bag-label">아이템 가방 (' + t.items.length + '/' + config.maxItems + ')</div>' +
+          '<div class="bag-label"><span>아이템 가방 (' + t.items.length + '/' + config.maxItems + ')</span>' + turnItemStatus + '</div>' +
           '<div class="item-chips">' + itemsHtml + '</div>';
         teamListEl.appendChild(card);
       });
@@ -1726,7 +2158,8 @@
         if (!node) return;
         var el = document.createElement('div');
         var canSelect = isMyTurn && first.tIdx === state.currentTeam && state.selectedMoveIdx !== null;
-        el.className = 'board-piece' + (canSelect ? ' selectable' : '');
+        var hasShield = group.some(function(item) { return item.p.shielded; });
+        el.className = 'board-piece' + (canSelect ? ' selectable' : '') + (hasShield ? ' shielded' : '');
         el.style.left = node.x + '%';
         el.style.top = node.y + '%';
         el.style.background = first.t.color;
@@ -1811,9 +2244,13 @@
     document.getElementById('host-password-input').addEventListener('keydown', function(e) {
       if (e.key === 'Enter' && !e.isComposing) unlockHostFeatures();
     });
+    document.getElementById('btn-close-opps-popup').onclick = closeOppsMiniPopup;
+    document.getElementById('btn-cancel-opps').onclick = closeOppsMiniPopup;
+    document.getElementById('btn-apply-opps').onclick = applyOppsPenaltyFromPopup;
+
     document.getElementById('host-nickname').addEventListener('change', function() {
       if (isHost && myRoomCode) {
-        var nick = document.getElementById('host-nickname').value.trim() || '👑 방장';
+        var nick = getSanitizedDisplayNick(document.getElementById('host-nickname').value);
         myNickname = nick;
         sendNetworkMessage({ type: 'HOST_NICK_UPDATE', nick: nick });
       }
@@ -1883,7 +2320,7 @@
         var val = config.rawTeamInputs[i] || defaults[i] || ((i + 1) + '팀');
         row.innerHTML =
           '<label for="team-name-' + i + '">' + (i + 1) + '팀 이름</label>' +
-          '<input id="team-name-' + i + '" type="text" value="' + escapeHtml(val) + '" maxlength="30" />';
+          '<input id="team-name-' + i + '" type="text" value="' + escapeHtml(val) + '" maxlength="50" />';
         container.appendChild(row);
       }
     }
@@ -1897,7 +2334,7 @@
       config.pieceCount = parseInt(document.getElementById('set-piece-count').value, 10);
       config.maxItems = parseInt(document.getElementById('set-max-items').value, 10);
       myAssignedTeam = document.getElementById('host-team-select').value;
-      myNickname = document.getElementById('host-nickname').value.trim() || '방장';
+      myNickname = getSanitizedDisplayNick(document.getElementById('host-nickname').value);
       for (var i = 0; i < config.teamCount; i++) {
         var el = document.getElementById('team-name-' + i);
         var val = el ? el.value.trim() : '';
