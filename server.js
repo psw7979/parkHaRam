@@ -1,223 +1,251 @@
-const http = require('http');
-const fs = require('fs');
 const path = require('path');
-const { WebSocketServer } = require('ws');
+const http = require('http');
+const express = require('express');
+const { Server } = require('socket.io');
 
-const PORT = process.env.PORT || 3000;
-const HTML_PATH = path.join(__dirname, 'yutnori.html');
-
-const server = http.createServer((req, res) => {
-  if (req.url === '/' || req.url.startsWith('/yutnori.html')) {
-    fs.readFile(HTML_PATH, (err, data) => {
-      if (err) {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('yutnori.html 파일을 찾을 수 없습니다.');
-        return;
-      }
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(data);
-    });
-    return;
-  }
-  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('Yutnori Server Host Running');
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
 });
 
-const wss = new WebSocketServer({ server });
+const PORT = process.env.PORT || 3000;
+const HOST_PASSWORD = process.env.HOST_PASSWORD || '1122337';
+
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(__dirname));
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ ok: true });
+});
 
 const rooms = new Map();
 
-function safeSend(ws, payload) {
-  if (ws && ws.readyState === 1) {
-    ws.send(JSON.stringify(payload));
+function generateRoomCode(length = 6) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < length; i += 1) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
+  return rooms.has(code) ? generateRoomCode(length) : code;
 }
 
-function getPeerListPayload(room) {
-  const peers = [];
-  if (room.hostConn || room.hostNick) {
-    peers.push({ id: 'SERVER_HOST', nick: room.hostNick || '👑 방장', teamIdx: -1, isHost: true });
-  }
-  room.guests.forEach((g, id) => {
-    peers.push({ id, nick: g.nick, teamIdx: g.teamIdx, isHost: false });
-  });
-  return { type: 'PEERS_UPDATE', peers };
+function serializeRoom(room) {
+  return {
+    roomCode: room.roomCode,
+    hostId: room.hostId,
+    hostNickname: room.hostNickname,
+    teamCount: room.teamCount,
+    pieceCount: room.pieceCount,
+    maxItems: room.maxItems,
+    teams: room.teams,
+    players: Array.from(room.players.values()),
+    started: room.started,
+    gameState: room.gameState,
+  };
 }
 
-function broadcastRoom(room, payload, excludeWs = null) {
-  if (room.hostConn && room.hostConn !== excludeWs) {
-    safeSend(room.hostConn, payload);
-  }
-  room.guests.forEach((guest) => {
-    if (guest.ws !== excludeWs) {
-      safeSend(guest.ws, payload);
-    }
-  });
+function emitRoomState(roomCode) {
+  const room = rooms.get(roomCode);
+  if (!room) return;
+  io.to(roomCode).emit('roomUpdated', serializeRoom(room));
 }
 
-wss.on('connection', (ws) => {
-  ws.meta = { role: null, roomCode: null, clientId: null };
+io.on('connection', (socket) => {
+  socket.emit('serverReady', { ok: true, id: socket.id });
 
-  ws.on('message', (raw) => {
-    let msg;
-    try {
-      msg = JSON.parse(raw.toString());
-    } catch (e) {
+  socket.on('createRoom', (payload = {}, ack) => {
+    const pw = String(payload.password ?? '').trim();
+    if (pw && pw !== HOST_PASSWORD) {
+      const err = { ok: false, message: '방장 비밀번호가 올바르지 않습니다.' };
+      if (typeof ack === 'function') ack(err);
+      socket.emit('roomError', err);
       return;
     }
-    if (!msg || !msg.type) return;
 
-    if (msg.type === 'HOST_CREATE') {
-      const code = String(msg.roomCode || '').trim().toUpperCase();
-      if (!code) return;
-      const existing = rooms.get(code);
-      const room = {
-        code,
-        hostConn: ws,
-        hostNick: String(msg.nick || '👑 방장').trim() || '👑 방장',
-        guests: existing ? existing.guests : new Map(),
-        snapshot: existing ? existing.snapshot : null
+    const roomCode = generateRoomCode();
+    const teamCount = Math.min(4, Math.max(2, Number(payload.teamCount) || 4));
+    const pieceCount = Math.min(4, Math.max(2, Number(payload.pieceCount) || 3));
+    const maxItems = Math.min(5, Math.max(1, Number(payload.maxItems) || 3));
+    const defaultTeams = ['눈송이팀', '산타팀', '루돌프팀', '펭귄팀'].slice(0, teamCount);
+    const teams =
+      Array.isArray(payload.teams) && payload.teams.length > 0
+        ? payload.teams.slice(0, teamCount)
+        : defaultTeams;
+
+    const room = {
+      roomCode,
+      hostId: socket.id,
+      hostNickname: String(payload.hostNickname || '👑 방장').trim(),
+      teamCount,
+      pieceCount,
+      maxItems,
+      teams,
+      players: new Map(),
+      started: false,
+      gameState: {
+        turnIndex: 0,
+        lastYut: null,
+        piecePosition: 0,
+        logs: [`방 [${roomCode}]이 생성되었습니다.`],
+      },
+    };
+
+    room.players.set(socket.id, {
+      id: socket.id,
+      nickname: room.hostNickname,
+      teamIndex: 0,
+      isHost: true,
+    });
+
+    rooms.set(roomCode, room);
+    socket.join(roomCode);
+    socket.data.roomCode = roomCode;
+
+    const result = { ok: true, roomCode, room: serializeRoom(room) };
+    socket.emit('roomCreated', result);
+    emitRoomState(roomCode);
+    if (typeof ack === 'function') ack(result);
+  });
+
+  socket.on('joinRoom', (payload = {}, ack) => {
+    const roomCode = String(payload.roomCode || '').trim().toUpperCase();
+    const room = rooms.get(roomCode);
+
+    if (!room) {
+      const err = { ok: false, message: '존재하지 않거나 종료된 방 코드입니다.' };
+      if (typeof ack === 'function') ack(err);
+      socket.emit('roomError', err);
+      return;
+    }
+
+    const nickname = String(payload.nickname || '노트북 참가자').trim() || '노트북 참가자';
+    const rawTeamIndex = Number(payload.teamIndex);
+    const teamIndex =
+      Number.isInteger(rawTeamIndex) && rawTeamIndex >= 0 && rawTeamIndex < room.teamCount
+        ? rawTeamIndex
+        : 0;
+
+    socket.join(roomCode);
+    socket.data.roomCode = roomCode;
+
+    room.players.set(socket.id, {
+      id: socket.id,
+      nickname,
+      teamIndex,
+      isHost: room.hostId === socket.id,
+    });
+
+    room.gameState.logs = [
+      ...(room.gameState.logs || []),
+      `${nickname}님이 ${room.teams[teamIndex] || `${teamIndex + 1}팀`}으로 참여했습니다.`,
+    ].slice(-40);
+
+    const result = { ok: true, roomCode, room: serializeRoom(room) };
+    socket.emit('roomJoined', result);
+    emitRoomState(roomCode);
+    if (typeof ack === 'function') ack(result);
+  });
+
+  socket.on('startGame', (payload = {}, ack) => {
+    const roomCode = String(payload.roomCode || socket.data.roomCode || '').trim().toUpperCase();
+    const room = rooms.get(roomCode);
+
+    if (!room) {
+      const err = { ok: false, message: '방을 찾을 수 없습니다.' };
+      if (typeof ack === 'function') ack(err);
+      socket.emit('roomError', err);
+      return;
+    }
+
+    if (room.hostId !== socket.id) {
+      const err = { ok: false, message: '방장만 게임을 시작할 수 있습니다.' };
+      if (typeof ack === 'function') ack(err);
+      socket.emit('roomError', err);
+      return;
+    }
+
+    if (Array.isArray(payload.teams) && payload.teams.length > 0) {
+      room.teams = payload.teams;
+    }
+    if (payload.teamCount) room.teamCount = Number(payload.teamCount);
+    if (payload.pieceCount) room.pieceCount = Number(payload.pieceCount);
+    if (payload.maxItems) room.maxItems = Number(payload.maxItems);
+    if (payload.hostNickname) room.hostNickname = String(payload.hostNickname).trim();
+
+    room.started = true;
+    room.gameState = {
+      turnIndex: 0,
+      lastYut: null,
+      piecePosition: 0,
+      logs: [...(room.gameState.logs || []), '게임이 시작되었습니다!'].slice(-40),
+    };
+
+    const startPayload = serializeRoom(room);
+    io.to(roomCode).emit('gameStarted', startPayload);
+    emitRoomState(roomCode);
+    if (typeof ack === 'function') ack({ ok: true, room: startPayload });
+  });
+
+  socket.on('syncGameState', (payload = {}) => {
+    const roomCode = String(payload.roomCode || socket.data.roomCode || '').trim().toUpperCase();
+    const room = rooms.get(roomCode);
+    if (!room) return;
+
+    if (payload.gameState && typeof payload.gameState === 'object') {
+      room.gameState = {
+        ...room.gameState,
+        ...payload.gameState,
+        logs: Array.isArray(payload.gameState.logs)
+          ? payload.gameState.logs.slice(-40)
+          : room.gameState.logs,
       };
-      rooms.set(code, room);
-      ws.meta = { role: 'host', roomCode: code, clientId: 'SERVER_HOST' };
-
-      safeSend(ws, { type: 'HOST_READY', roomCode: code });
-      broadcastRoom(room, getPeerListPayload(room));
-
-      if (room.snapshot) {
-        safeSend(ws, {
-          type: 'SYNC_STATE',
-          config: room.snapshot.config,
-          state: room.snapshot.state,
-          logs: room.snapshot.logs
-        });
-      }
-      return;
     }
 
-    if (msg.type === 'GUEST_JOIN') {
-      const code = String(msg.roomCode || '').trim().toUpperCase();
-      const room = rooms.get(code);
-      if (!room) {
-        safeSend(ws, { type: 'JOIN_ERROR', message: `[${code}] 방을 찾을 수 없습니다. 방 코드를 확인해 주세요.` });
-        return;
-      }
+    io.to(roomCode).emit('gameStateSync', {
+      roomCode,
+      gameState: room.gameState,
+      action: payload.action || null,
+    });
+  });
 
-      const clientId = 'G_' + Math.random().toString(36).slice(2, 9);
-      const teamIdx = Number.isInteger(msg.teamIdx) ? msg.teamIdx : 1;
-      const nick = String(msg.nick || ((teamIdx + 1) + '팀 참가자')).trim() || ((teamIdx + 1) + '팀 참가자');
-
-      room.guests.set(clientId, { ws, teamIdx, nick });
-      ws.meta = { role: 'guest', roomCode: code, clientId };
-
-      const peerPayload = getPeerListPayload(room);
-      safeSend(ws, {
-        type: 'JOIN_SUCCESS',
-        roomCode: code,
-        clientId,
-        teamIdx,
-        nick,
-        peers: peerPayload.peers
-      });
-      broadcastRoom(room, peerPayload, ws);
-
-      const joinSys = { type: 'CHAT_SYS', text: `👋 [${nick}]님이 ${teamIdx + 1}팀으로 입장했습니다.` };
-      broadcastRoom(room, joinSys);
-
-      if (room.hostConn && room.hostConn.readyState === 1) {
-        safeSend(room.hostConn, { type: 'GUEST_JOINED', clientId, teamIdx, nick });
-      }
-
-      if (room.snapshot) {
-        safeSend(ws, {
-          type: 'SYNC_STATE',
-          config: room.snapshot.config,
-          state: room.snapshot.state,
-          logs: room.snapshot.logs
-        });
-      }
-      return;
-    }
-
-    const { role, roomCode, clientId } = ws.meta;
+  socket.on('disconnect', () => {
+    const roomCode = socket.data.roomCode;
     if (!roomCode) return;
+
     const room = rooms.get(roomCode);
     if (!room) return;
 
-    if (role === 'host') {
-      if (msg.type === 'HOST_NICK_UPDATE') {
-        room.hostNick = String(msg.nick || '👑 방장').trim() || '👑 방장';
-        broadcastRoom(room, getPeerListPayload(room));
-      } else if (msg.type === 'SYNC_STATE') {
-        room.snapshot = {
-          config: msg.config,
-          state: msg.state,
-          logs: msg.logs || []
-        };
-        broadcastRoom(room, {
-          type: 'SYNC_STATE',
-          config: msg.config,
-          state: msg.state,
-          logs: msg.logs || []
-        }, ws);
-        if (msg.toastText) {
-          broadcastRoom(room, { type: 'TOAST', text: msg.toastText }, ws);
-        }
-        if (msg.soundName) {
-          broadcastRoom(room, { type: 'SFX', sound: msg.soundName }, ws);
-        }
-      } else if (msg.type === 'CHAT_MSG' || msg.type === 'CHAT_SYS') {
-        broadcastRoom(room, msg, ws);
-      }
+    const leaving = room.players.get(socket.id);
+    room.players.delete(socket.id);
+
+    if (room.players.size === 0) {
+      rooms.delete(roomCode);
       return;
     }
 
-    if (role === 'guest') {
-      const guest = room.guests.get(clientId);
-      if (!guest) return;
+    if (leaving) {
+      room.gameState.logs = [
+        ...(room.gameState.logs || []),
+        `${leaving.nickname}님이 연결을 종료했습니다.`,
+      ].slice(-40);
+    }
 
-      if (msg.type === 'CHAT_MSG') {
-        const chatPayload = {
-          type: 'CHAT_MSG',
-          sender: guest.nick,
-          text: String(msg.text || ''),
-          color: msg.color || '#38bdf8'
-        };
-        broadcastRoom(room, chatPayload, ws);
-      } else if (
-        msg.type === 'ACTION_THROW' ||
-        msg.type === 'ACTION_MOVE' ||
-        msg.type === 'ACTION_SELECT_MOVE' ||
-        msg.type === 'ACTION_USE_ITEM'
-      ) {
-        if (room.hostConn && room.hostConn.readyState === 1) {
-          safeSend(room.hostConn, Object.assign({}, msg, { clientId, teamIdx: guest.teamIdx }));
-        }
+    if (room.hostId === socket.id) {
+      const nextHost = room.players.values().next().value;
+      if (nextHost) {
+        room.hostId = nextHost.id;
+        nextHost.isHost = true;
       }
     }
-  });
 
-  ws.on('close', () => {
-    const { role, roomCode, clientId } = ws.meta || {};
-    if (!roomCode) return;
-    const room = rooms.get(roomCode);
-    if (!room) return;
-
-    if (role === 'host') {
-      room.hostConn = null;
-      broadcastRoom(room, { type: 'CHAT_SYS', text: 'ℹ️ 방장 화면 연결이 잠시 끊어졌지만 서버 방은 유지 중입니다.' });
-    } else if (role === 'guest' && clientId) {
-      const leftGuest = room.guests.get(clientId);
-      room.guests.delete(clientId);
-      broadcastRoom(room, getPeerListPayload(room));
-      if (leftGuest) {
-        broadcastRoom(room, { type: 'CHAT_SYS', text: `🚪 [${leftGuest.nick}]님이 퇴장했습니다.` });
-      }
-    }
+    emitRoomState(roomCode);
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`3D 윷놀이 서버 호스트 실행 중: http://0.0.0.0:${PORT}/yutnori.html`);
+server.listen(PORT, () => {
+  console.log(`Yutnori server running on port ${PORT}`);
 });
-  
