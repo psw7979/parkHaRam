@@ -12,7 +12,7 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0b1120;
+      background: #091122;
       color: #f8fafc;
       min-height: 100dvh;
     }
@@ -23,25 +23,39 @@
       justify-content: space-between;
       gap: 8px;
       padding: 10px 14px;
-      background: #111827;
-      border-bottom: 1px solid #1f2937;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+    }
+    .top-left,
+    .top-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
     .badge {
       padding: 4px 10px;
       border-radius: 999px;
       font-size: 12px;
+      font-weight: 600;
       background: #1e293b;
       border: 1px solid #334155;
-      margin-left: 6px;
+      color: #e2e8f0;
+    }
+    .badge.ok {
+      background: #064e3b;
+      border-color: #10b981;
+      color: #a7f3d0;
     }
     .btn {
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid #334155;
       background: #1e293b;
       color: #f8fafc;
       cursor: pointer;
       font-weight: 600;
+      font-size: 13px;
     }
     .btn:hover {
       background: #334155;
@@ -53,58 +67,123 @@
     .btn-primary:hover {
       background: #1d4ed8;
     }
-    .board-stage {
-      min-height: 380px;
+    .btn-gold {
+      background: #f59e0b;
+      border-color: #fbbf24;
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .stage {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
       gap: 12px;
     }
-    .board-panel {
-      width: min(760px, 95vw);
-      min-height: 280px;
+    .notice-bar {
+      background: #111c33;
+      border: 1px solid #25385e;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+    }
+    .board-card {
+      background: #0f1c34;
+      border: 1px solid #23385d;
       border-radius: 16px;
-      background: #111827;
-      border: 1px solid #1f2937;
-      padding: 20px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      text-align: center;
+      gap: 14px;
     }
-    .yut-grid {
+    .board-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(48px, 1fr));
+      grid-template-columns: repeat(5, minmax(54px, 1fr));
       gap: 8px;
-      width: 100%;
-      max-width: 440px;
     }
-    .yut-cell {
-      padding: 12px 6px;
-      border-radius: 10px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      font-size: 13px;
+    .cell {
+      padding: 14px 6px;
+      border-radius: 12px;
+      background: #162746;
+      border: 1px solid #2b4474;
+      text-align: center;
       font-weight: 700;
+      font-size: 13px;
     }
-    .yut-cell.active {
+    .cell.active {
       background: #2563eb;
       border-color: #93c5fd;
+      color: #ffffff;
     }
-    .action-bar {
+    .timing-box {
+      background: #13223e;
+      border: 1px solid #273e69;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .timing-track {
+      position: relative;
+      height: 16px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+    .timing-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 35%;
+      width: 30%;
+      background: rgba(250, 204, 21, 0.45);
+      border-left: 2px solid #facc15;
+      border-right: 2px solid #facc15;
+    }
+    .timing-cursor {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 8px;
+      border-radius: 999px;
+      background: #38bdf8;
+      left: 0%;
+    }
+    .bottom-controls {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      justify-content: center;
+    }
+    .drawer-panel {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .log-list {
+      max-height: 130px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #cbd5e1;
     }
     #lobby-modal {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.78);
+      background: rgba(2, 6, 23, 0.8);
       display: none;
       align-items: center;
       justify-content: center;
@@ -112,7 +191,7 @@
       z-index: 1000;
     }
     #lobby-modal .modal {
-      width: min(480px, 94vw);
+      width: min(490px, 94vw);
       max-height: 88dvh;
       overflow-y: auto;
       background: #111827;
@@ -165,14 +244,13 @@
       border: none;
       background: #eab308;
       color: #0f172a;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
     }
     .field {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      text-align: left;
       font-size: 13px;
     }
     .field input,
@@ -196,25 +274,63 @@
 </head>
 <body>
   <header class="top-bar">
-    <div>
+    <div class="top-left">
       <strong>❄️ 3D 윷놀이</strong>
       <span id="conn-status" class="badge">서버 연결 중...</span>
       <span id="room-badge" class="badge">방: 대기</span>
-      <span id="turn-badge" class="badge">상태: 대기 중</span>
+      <span id="turn-badge" class="badge">대기 중</span>
     </div>
-    <div>
+    <div class="top-right">
+      <button id="btn-camera" class="btn" type="button">🎥 시점</button>
+      <button id="btn-sound" class="btn" type="button">🔊 소리</button>
       <button id="btn-open-lobby" class="btn btn-primary" type="button">🌐 방 설정</button>
     </div>
   </header>
 
-  <main id="game-area" class="board-stage">
-    <section id="board-panel" class="board-panel">
-      <div id="board-status-msg">서버 방에 참여하거나 방장으로 방을 열어 주세요!</div>
-      <div id="yut-board" class="yut-grid" aria-label="윷놀이 판 칸"></div>
-      <div id="yut-result-text" style="font-size:14px; color:#93c5fd;">윷 결과: 대기 중</div>
-      <div class="action-bar">
-        <button id="btn-throw-yut" class="btn btn-primary" type="button">🎲 윷 던지기</button>
-        <button id="btn-new-piece" class="btn" type="button">♟️ 새 말 출발</button>
+  <main class="stage">
+    <div class="notice-bar">
+      <div><strong>알림</strong> · <span id="notice-text">서버 방에 참여하거나 방장으로 방을 열어 주세요!</span></div>
+      <div style="display:flex; gap:6px;">
+        <button id="btn-panel-team" class="btn" type="button">🎒 팀·아이템</button>
+        <button id="btn-panel-chat" class="btn" type="button">💬 채팅·로그</button>
+      </div>
+    </div>
+
+    <section class="board-card">
+      <div id="board-grid" class="board-grid" aria-label="윷놀이 판"></div>
+
+      <div class="timing-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px;">
+          <span id="yut-result-label">윷 결과: 대기 중</span>
+          <span>🎯 노란 구간 타이밍에 던지면 아이템 확률 UP!</span>
+        </div>
+        <div class="timing-track">
+          <div class="timing-zone"></div>
+          <div id="timing-cursor" class="timing-cursor"></div>
+        </div>
+      </div>
+
+      <div class="bottom-controls">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btn-throw-yut" class="btn btn-gold" type="button">🎲 윷 던지기</button>
+          <button id="btn-new-piece" class="btn" type="button">♟️ 새 말 출발</button>
+        </div>
+        <div id="piece-status" class="badge">말 위치: 출발</div>
+      </div>
+
+      <div id="team-item-panel" class="drawer-panel">
+        <strong>🎒 팀 및 아이템 현황</strong>
+        <div id="team-list-text">팀 정보를 불러오는 중입니다.</div>
+        <div id="item-list-text">보유 아이템: 행운의 눈송이 ×1, 지름길 부적 ×1</div>
+      </div>
+
+      <div id="chat-log-panel" class="drawer-panel">
+        <strong>💬 채팅·로그</strong>
+        <div id="log-list" class="log-list"></div>
+        <form id="chat-form" style="display:flex; gap:8px;">
+          <input id="chat-input" type="text" placeholder="메시지 또는 명령 입력" style="flex:1; padding:8px 10px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;" />
+          <button class="btn btn-primary" type="submit">전송</button>
+        </form>
       </div>
     </section>
   </main>
@@ -254,7 +370,7 @@
             <input id="host-nickname" type="text" value="👑 방장" />
           </div>
           <div class="field">
-            <label for="host-team-count">참가 팀 수</label>
+            <label for="host-team-count">참가 팀 수 (2~4팀)</label>
             <select id="host-team-count">
               <option value="2">2팀</option>
               <option value="3">3팀</option>
@@ -270,366 +386,4 @@
       </section>
 
       <section id="join-section">
-        <div class="field">
-          <label for="join-room-code">참여할 방 코드</label>
-          <input id="join-room-code" type="text" placeholder="예: YUT7K2P" />
-        </div>
-        <div class="field">
-          <label for="join-team-index">내가 맡을 팀</label>
-          <select id="join-team-index">
-            <option value="0">1팀</option>
-            <option value="1" selected>2팀</option>
-            <option value="2">3팀</option>
-            <option value="3">4팀</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="join-nickname">내 닉네임 / 팀명</label>
-          <input id="join-nickname" type="text" placeholder="예: 참가자" />
-        </div>
-        <button id="btn-join-room" class="btn btn-primary" type="button">🔗 서버 방에 접속하기</button>
-        <div id="join-msg" style="font-size:13px; color:#f87171; min-height:18px;"></div>
-      </section>
-    </div>
-  </div>
-
-  <script>
-    (() => {
-      const HOST_PW = '1122337';
-      const socket = typeof io === 'function' ? io() : null;
-
-      window.socket = socket;
-      window.hostUnlocked = false;
-      window.isHost = false;
-      window.currentRoomCode = '';
-      window.currentRoom = null;
-
-      const YUT_OUTCOMES = [
-        { name: '빽도', step: -1 },
-        { name: '도', step: 1 },
-        { name: '개', step: 2 },
-        { name: '걸', step: 3 },
-        { name: '윷', step: 4 },
-        { name: '모', step: 5 },
-      ];
-
-      let piecePosition = 0;
-
-      function $(id) {
-        return document.getElementById(id);
-      }
-
-      function repairBrokenImages() {
-        document.querySelectorAll('img').forEach((img) => {
-          const hideBroken = () => {
-            img.style.setProperty('display', 'none', 'important');
-          };
-          if (img.complete && img.naturalWidth === 0) {
-            hideBroken();
-          }
-          img.addEventListener('error', hideBroken, { once: true });
-        });
-      }
-
-      function renderBoardCells() {
-        const grid = $('yut-board');
-        if (!grid) return;
-        grid.innerHTML = '';
-        for (let i = 0; i < 10; i += 1) {
-          const cell = document.createElement('div');
-          cell.className = 'yut-cell' + (i === piecePosition ? ' active' : '');
-          cell.textContent = i === 0 ? '출발' : `${i}칸`;
-          grid.appendChild(cell);
-        }
-      }
-
-      function setConnectionBadge(connected) {
-        const badge = $('conn-status');
-        if (!badge) return;
-        badge.textContent = connected ? '서버 연결됨' : '서버 연결 중...';
-      }
-
-      function syncRoomUI(room) {
-        if (!room) return;
-        window.currentRoom = room;
-        window.currentRoomCode = room.roomCode || window.currentRoomCode;
-
-        if ($('room-badge') && window.currentRoomCode) {
-          $('room-badge').textContent = `방: ${window.currentRoomCode}`;
-        }
-
-        const teams = Array.isArray(room.teams) && room.teams.length > 0 ? room.teams : ['눈송이팀'];
-        const turnIdx = Number(room.gameState?.turnIndex) || 0;
-        const currentTeam = teams[turnIdx % teams.length];
-
-        if ($('turn-badge')) {
-          $('turn-badge').textContent = room.started
-            ? `차례: ${currentTeam}`
-            : `방 대기 (${room.players?.length || 1}명)`;
-        }
-
-        if ($('board-status-msg')) {
-          $('board-status-msg').textContent = room.started
-            ? `게임 진행 중 · 현재 차례: ${currentTeam}`
-            : `방 코드 [${window.currentRoomCode}] 연결됨 · 방장이 게임을 시작하면 진행됩니다.`;
-        }
-      }
-
-      function syncHostPanels() {
-        const lockBox = $('host-lock-box');
-        const ctrlBox = $('host-controls-box');
-        if (lockBox) {
-          lockBox.style.display = window.hostUnlocked ? 'none' : 'flex';
-        }
-        if (ctrlBox) {
-          ctrlBox.style.display = window.hostUnlocked ? 'flex' : 'none';
-          ctrlBox.style.flexDirection = 'column';
-          ctrlBox.style.gap = '10px';
-        }
-      }
-
-      window.switchLobbyTab = function switchLobbyTab(mode) {
-        const isHostTab = mode === 'host';
-        $('tab-host')?.classList.toggle('active', isHostTab);
-        $('tab-join')?.classList.toggle('active', !isHostTab);
-
-        if ($('host-section')) $('host-section').style.display = isHostTab ? 'flex' : 'none';
-        if ($('join-section')) $('join-section').style.display = isHostTab ? 'none' : 'flex';
-
-        if (isHostTab) {
-          syncHostPanels();
-        }
-        const modalInner = document.querySelector('#lobby-modal .modal');
-        if (modalInner) modalInner.scrollTop = 0;
-      };
-
-      window.openLobbyModal = function openLobbyModal(defaultTab = 'host') {
-        const lobby = $('lobby-modal');
-        if (lobby) {
-          lobby.style.setProperty('display', 'flex', 'important');
-        }
-        window.switchLobbyTab(defaultTab);
-      };
-
-      window.closeLobbyModal = function closeLobbyModal() {
-        const lobby = $('lobby-modal');
-        if (lobby) {
-          lobby.style.setProperty('display', 'none', 'important');
-        }
-      };
-
-      window.unlockHostPanel = function unlockHostPanel() {
-        const input = $('host-password-input');
-        const msgEl = $('host-lock-msg');
-        const pw = (input?.value ?? '').trim();
-
-        if (pw !== HOST_PW) {
-          if (msgEl) msgEl.textContent = '방장 비밀번호가 올바르지 않습니다.';
-          input?.focus();
-          return false;
-        }
-
-        window.hostUnlocked = true;
-        window.isHost = true;
-        if (msgEl) msgEl.textContent = '';
-        syncHostPanels();
-
-        if (socket && socket.connected && !window.currentRoomCode) {
-          const hostNickname = ($('host-nickname')?.value || '👑 방장').trim();
-          const teamCount = Number($('host-team-count')?.value) || 4;
-          const teams = ($('host-team-names')?.value || '')
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean);
-
-          socket.emit(
-            'createRoom',
-            { password: pw, hostNickname, teamCount, teams },
-            (res) => {
-              if (res?.ok && res.roomCode) {
-                syncRoomUI(res.room);
-              }
-            }
-          );
-        }
-        return true;
-      };
-
-      window.startGame = function startGame() {
-        repairBrokenImages();
-        window.closeLobbyModal();
-
-        const teamCount = Number($('host-team-count')?.value) || 4;
-        const teams = ($('host-team-names')?.value || '')
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-
-        if (socket && socket.connected && window.isHost && window.currentRoomCode) {
-          socket.emit(
-            'startGame',
-            { roomCode: window.currentRoomCode, teamCount, teams },
-            (res) => {
-              if (res?.ok && res.room) {
-                syncRoomUI(res.room);
-              }
-            }
-          );
-        } else {
-          if ($('turn-badge')) $('turn-badge').textContent = '차례: 눈송이팀';
-          if ($('board-status-msg')) $('board-status-msg').textContent = '게임이 시작되었습니다!';
-        }
-        renderBoardCells();
-      };
-
-      function bindSocketEvents() {
-        if (!socket) {
-          setConnectionBadge(false);
-          return;
-        }
-
-        setConnectionBadge(Boolean(socket.connected));
-
-        socket.on('connect', () => {
-          setConnectionBadge(true);
-        });
-
-        socket.on('disconnect', () => {
-          setConnectionBadge(false);
-        });
-
-        socket.on('roomCreated', (data) => {
-          if (data?.room) syncRoomUI(data.room);
-        });
-
-        socket.on('roomJoined', (data) => {
-          if (data?.room) {
-            syncRoomUI(data.room);
-            window.closeLobbyModal();
-          }
-        });
-
-        socket.on('roomUpdated', (room) => {
-          syncRoomUI(room);
-        });
-
-        socket.on('gameStarted', (room) => {
-          syncRoomUI(room);
-          window.closeLobbyModal();
-          renderBoardCells();
-        });
-
-        socket.on('gameStateSync', (payload) => {
-          const nextPos = payload?.gameState?.piecePosition;
-          if (typeof nextPos === 'number') {
-            piecePosition = nextPos;
-            renderBoardCells();
-          }
-          if (payload?.gameState?.lastYut && $('yut-result-text')) {
-            $('yut-result-text').textContent = `윷 결과: ${payload.gameState.lastYut}`;
-          }
-        });
-
-        socket.on('roomError', (err) => {
-          if ($('host-lock-msg')) $('host-lock-msg').textContent = err?.message || '';
-          if ($('join-msg')) $('join-msg').textContent = err?.message || '';
-        });
-      }
-
-      function init() {
-        repairBrokenImages();
-        renderBoardCells();
-        bindSocketEvents();
-
-        $('btn-open-lobby')?.addEventListener('click', () => window.openLobbyModal('host'));
-        $('btn-close-lobby')?.addEventListener('click', () => window.closeLobbyModal());
-        $('tab-host')?.addEventListener('click', () => window.switchLobbyTab('host'));
-        $('tab-join')?.addEventListener('click', () => window.switchLobbyTab('join'));
-
-        $('btn-unlock-host')?.addEventListener('click', (e) => {
-          e.preventDefault();
-          window.unlockHostPanel();
-        });
-
-        $('host-password-input')?.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            window.unlockHostPanel();
-          }
-        });
-
-        $('btn-start-game')?.addEventListener('click', (e) => {
-          e.preventDefault();
-          if (!window.hostUnlocked) {
-            window.unlockHostPanel();
-          }
-          window.startGame();
-        });
-
-        $('btn-join-room')?.addEventListener('click', (e) => {
-          e.preventDefault();
-          const roomCode = ($('join-room-code')?.value || '').trim().toUpperCase();
-          const nickname = ($('join-nickname')?.value || '참가자').trim();
-          const teamIndex = Number($('join-team-index')?.value) || 0;
-
-          if (!roomCode) {
-            if ($('join-msg')) $('join-msg').textContent = '방 코드를 입력해 주세요.';
-            return;
-          }
-
-          if (socket && socket.connected) {
-            socket.emit('joinRoom', { roomCode, nickname, teamIndex }, (res) => {
-              if (res?.ok && res.room) {
-                syncRoomUI(res.room);
-                window.closeLobbyModal();
-              } else if ($('join-msg')) {
-                $('join-msg').textContent = res?.message || '방 입장에 실패했습니다.';
-              }
-            });
-          }
-        });
-
-        $('btn-throw-yut')?.addEventListener('click', () => {
-          const picked = YUT_OUTCOMES[Math.floor(Math.random() * YUT_OUTCOMES.length)];
-          piecePosition = Math.max(0, Math.min(9, piecePosition + picked.step));
-          renderBoardCells();
-          if ($('yut-result-text')) {
-            $('yut-result-text').textContent = `윷 결과: ${picked.name} (${picked.step > 0 ? `+${picked.step}` : picked.step}칸)`;
-          }
-          if (socket && socket.connected && window.currentRoomCode) {
-            socket.emit('syncGameState', {
-              roomCode: window.currentRoomCode,
-              gameState: {
-                lastYut: `${picked.name} (${picked.step > 0 ? `+${picked.step}` : picked.step}칸)`,
-                piecePosition,
-              },
-            });
-          }
-        });
-
-        $('btn-new-piece')?.addEventListener('click', () => {
-          piecePosition = 0;
-          renderBoardCells();
-          if ($('yut-result-text')) {
-            $('yut-result-text').textContent = '새 말이 출발 위치에 배치되었습니다.';
-          }
-          if (socket && socket.connected && window.currentRoomCode) {
-            socket.emit('syncGameState', {
-              roomCode: window.currentRoomCode,
-              gameState: { piecePosition: 0 },
-            });
-          }
-        });
-
-        window.openLobbyModal('host');
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
-    })();
-  </script>
-</body>
-</html>
+        <div class="field
