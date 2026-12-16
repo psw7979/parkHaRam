@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>❄️ 눈꽃마을 3D 멀티 윷놀이</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172a54 0%, #091122 65%, #050914 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+    }
+
+    body:not(.game-started) .stage {
+      display: none !important;
+    }
+
+    body.game-started .stage {
+      display: flex;
+    }
+
+    body.game-started .lobby-gate-banner {
+      display: none;
+    }
+
+    .lobby-gate-banner {
+      max-width: 680px;
+      margin: 36px auto;
+      padding: 20px;
+      border-radius: 16px;
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid #334155;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .top-left,
+    .top-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+
+    .badge.ok {
+      background: #064e3b;
+      border-color: #10b981;
+      color: #a7f3d0;
+    }
+
+    .badge.warn {
+      background: #451a03;
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .btn-gold {
+      background: #f59e0b;
+      border-color: #fbbf24;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: #d97706;
+    }
+
+    .stage {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .notice-bar {
+      background: rgba(17, 28, 51, 0.9);
+      border: 1px solid #25385e;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .board-card {
+      background: linear-gradient(160deg, rgba(34, 27, 22, 0.94), rgba(20, 16, 13, 0.97));
+      border: 1px solid #5c4636;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+    }
+
+    .board-viewport {
+      perspective: 1100px;
+      padding: 8px 4px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .board-grid {
+      position: relative;
+      width: min(560px, 100%);
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(255, 250, 240, 0.45), transparent 55%),
+        radial-gradient(circle at 80% 82%, rgba(214, 184, 146, 0.28), transparent 50%),
+        repeating-radial-gradient(circle at 12% 28%, rgba(166, 132, 94, 0.08) 0 2px, transparent 2px 9px),
+        linear-gradient(155deg, #f5ead8 0%, #ead8bc 55%, #dfcaa9 100%);
+      border: 8px solid #6f472b;
+      box-shadow:
+        inset 0 0 0 3px #8b5a38,
+        0 14px 28px rgba(2, 6, 23, 0.65);
+      transform-style: preserve-3d;
+      transition: transform 0.35s ease;
+      overflow: hidden;
+    }
+
+    .board-grid.cam-tilt {
+      transform: rotateX(14deg) scale(0.98);
+    }
+
+    .board-grid.cam-top {
+      transform: rotateX(0deg) scale(1);
+    }
+
+    .board-grid.cam-follow {
+      transform: rotateX(10deg) rotateY(-3deg) scale(1.01);
+    }
+
+    .board-lines-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .cell {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: #d8b589;
+      border: 2px solid #c59d6c;
+      box-shadow: 0 2px 5px rgba(92, 61, 34, 0.28);
+      text-align: center;
+      font-weight: 800;
+      font-size: 10px;
+      color: #4a2e18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 0;
+      line-height: 1.05;
+    }
+
+    .cell.corner-node {
+      width: 52px;
+      height: 52px;
+      background: #d4af7f;
+      border: 2.5px solid #b98e59;
+      font-size: 11px;
+    }
+
+    .cell.center-node {
+      width: 58px;
+      height: 58px;
+      background: #d4af7f;
+      border: 2.5px solid #b98e59;
+      font-size: 11px;
+    }
+
+    .cell.shortcut-node {
+      border-color: #b45309;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+    }
+
+    .cell.active {
+      background: #2563eb;
+      border-color: #eff6ff;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5), 0 6px 14px rgba(15, 23, 42, 0.45);
+      z-index: 5;
+    }
+
+    .cell.trap {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.45);
+    }
+
+    .cell-label {
+      pointer-events: none;
+    }
+
+    .token-row {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 2px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .token-pill {
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .timing-box {
+      background: rgba(19, 34, 62, 0.9);
+      border: 1px solid #273e69;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .timing-track {
+      position: relative;
+      height: 16px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .timing-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 35%;
+      width: 30%;
+      background: rgba(250, 204, 21, 0.45);
+      border-left: 2px solid #facc15;
+      border-right: 2px solid #facc15;
+    }
+
+    .timing-cursor {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 8px;
+      border-radius: 999px;
+      background: #38bdf8;
+      left: 0%;
+    }
+
+    .bottom-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .drawer-panel {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+    }
+
+    .item-btn {
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .item-btn:hover:not(:disabled) {
+      background: #283548;
+      border-color: #60a5fa;
+    }
+
+    .item-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .log-list {
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #cbd5e1;
+      text-align: left;
+    }
+
+    #lobby-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    #lobby-modal .modal {
+      width: min(490px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lobby-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .lobby-tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .lobby-tab.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+
+    .lock-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .lock-input-row input {
+      flex: 1 1 160px;
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+    }
+
+    .lock-input-row button {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: #eab308;
+      color: #0f172a;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid #334155;
+    }
+
+    .team-slot-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .team-slot-row label {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #rig-popup {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      width: min(340px, 92vw);
+      background: #111827;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      padding: 14px;
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-left">
+      <strong>❄️ 3D 윷놀이</strong>
+      <span id="conn-status" class="badge">서버 연결 중...</span>
+      <span id="room-badge" class="badge">방: 대기</span>
+      <span id="my-team-badge" class="badge">내 팀: 미지정</span>
+      <span id="turn-badge" class="badge">대기 중</span>
+      <span id="master-badge" class="badge">마스터: OFF</span>
+    </div>
+    <div class="top-right">
+      <button id="btn-camera" class="btn" type="button">🎥 시점</button>
+      <button id="btn-sound" class="btn" type="button">🔊 소리</button>
+      <button id="btn-open-lobby" class="btn btn-primary" type="button">🌐 방 설정</button>
+    </div>
+  </header>
+
+  <section class="lobby-gate-banner" aria-live="polite">
+    <h2 id="gate-title" style="margin:0; font-size:18px;">게임 시작 대기 중</h2>
+    <p id="gate-desc" style="margin:0; color:#cbd5e1; font-size:14px;">
+      '호스트' 탭에서 플레이어 호스트로 방을 만들거나, '방 참여' 탭에서 방 코드로 참여해 주세요.
+    </p>
+    <div>
+      <button id="btn-reopen-lobby" class="btn btn-primary" type="button">🌐 로비 열기</button>
+    </div>
+  </section>
+
+  <main class="stage">
+    <div class="notice-bar">
+      <div><strong>알림</strong> · <span id="notice-text">호스트 탭에서 방을 열거나 방 코드로 참여해 주세요!</span></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="btn-panel-team" class="btn" type="button">🎒 팀·아이템</button>
+        <button id="btn-panel-chat" class="btn" type="button">💬 채팅·로그</button>
+      </div>
+    </div>
+
+    <section class="board-card">
+      <div class="board-viewport">
+        <div id="board-grid" class="board-grid cam-tilt" aria-label="눈꽃마을 입체 윷놀이 판"></div>
+      </div>
+
+      <div class="timing-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; flex-wrap:wrap;">
+          <span id="yut-result-label">윷 결과: 대기 중</span>
+          <span>🎯 노란 구간 타이밍에 던지면 아이템 획득! · 지름길: 5, 10, 22번 칸 정지 시 진입</span>
+        </div>
+        <div class="timing-track">
+          <div class="timing-zone"></div>
+          <div id="timing-cursor" class="timing-cursor"></div>
+        </div>
+      </div>
+
+      <div class="bottom-controls">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btn-throw-yut" class="btn btn-gold" type="button">🎲 윷 던지기</button>
+          <button id="btn-new-piece" class="btn" type="button">♟️ 새 말 출발</button>
+          <button id="btn-end-turn" class="btn" type="button">⏭️ 턴 넘기기</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <span id="item-turn-badge" class="badge warn">이번 턴 아이템: 0/1 사용 가능</span>
+          <span id="piece-status" class="badge">말 위치: 대기 (판 위 말 없음)</span>
+        </div>
+      </div>
+
+      <div id="team-item-panel" class="drawer-panel">
+        <strong id="item-panel-title">🎒 팀 및 아이템 현황 (턴당 1회 사용)</strong>
+        <div id="team-list-text">팀 정보를 불러오는 중입니다.</div>
+        <div id="item-grid" class="item-grid"></div>
+      </div>
+
+      <div id="chat-log-panel" class="drawer-panel">
+        <strong>💬 채팅·로그</strong>
+        <div id="log-list" class="log-list"></div>
+        <form id="chat-form" style="display:flex; gap:8px;">
+          <input id="chat-input" type="text" placeholder="메시지 또는 명령 입력" style="flex:1; padding:8px 10px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid #334155;" />
+          <button class="btn btn-primary" type="submit">전송</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="rig-popup" role="dialog" aria-label="방장 확률 리모컨">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="rig-title">🎛️ 확률 리모컨</strong>
+      <button id="btn-close-rig" class="btn" type="button">닫기</button>
+    </div>
+    <div class="field">
+      <label for="rig-target-team">대상 팀</label>
+      <select id="rig-target-team"></select>
+    </div>
+    <div id="rig-wow-controls" class="panel-stack">
+      <button id="btn-apply-wow" class="btn btn-gold" type="button">✨ 억빠 적용 (윷·모·보너스 극대화)</button>
+    </div>
+    <div id="rig-opps-controls" class="panel-stack">
+      <button id="btn-apply-opps-backdo" class="btn" type="button">⚡ 억까 적용 (빽도 집중)</button>
+      <button id="btn-apply-opps-lock" class="btn" type="button">🚫 억까 적용 (아이템 차단)</button>
+    </div>
+    <button id="btn-reset-rig" class="btn btn-primary" type="button">↩️ 일반 확률 원복</button>
+  </div>
+
+  <div id="lobby-modal" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="lobby-title" style="margin:0;">🌐 눈꽃마을 멀티 윷놀이 로비</h3>
+        <button id="btn-close-lobby" class="btn" type="button">닫기</button>
+      </div>
+      <div class="lobby-tabs" role="tablist">
+        <button id="tab-host" class="lobby-tab active" type="button" role="tab">👑 호스트</button>
+        <button id="tab-join" class="lobby-tab" type="button" role="tab">🚪 방 참여</button>
+      </div>
+
+      <section id="host-section" class="panel-stack" role="tabpanel">
+        <div id="host-lock-box" class="panel-stack">
+          <p style="margin:0; font-size:14px; color:#cbd5e1;">
+            플레이어 호스트로 방을 만들고 게임을 시작하려면 호스트 비밀번호를 입력하세요.
+          </p>
+          <div class="lock-input-row">
+            <input id="host-password-input" type="password" placeholder="호스트 비밀번호 입력" autocomplete="off" />
+            <button id="btn-unlock-host" type="button">호스트 인증</button>
+          </div>
+          <div id="host-lock-msg" style="font-size:13px; color:#f87171; min-height:18px;"></div>
+        </div>
+
+        <div id="host-controls-box" class="panel-stack">
+          <div class="field">
+            <label for="host-nickname">호스트 플레이어 닉네임</label>
+            <input id="host-nickname" type="text" value="👑 호스트 플레이어" />
+          </div>
+          <div class="field">
+            <label for="host-team-count">참가 팀 수 (2~4팀)</label>
+            <select id="host-team-count">
+              <option value="2">2팀</option>
+              <option value="3">3팀</option>
+              <option value="4" selected>4팀</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="host-my-team">호스트가 맡을 내 팀</label>
+            <select id="host-my-team">
+              <option value="0" selected>1팀</option>
+              <option value="1">2팀</option>
+              <option value="2">3팀</option>
+              <option value="3">4팀</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>팀 이름 설정 (각 팀별 입력)</label>
+            <div id="host-team-inputs" class="panel-stack" style="gap:6px;">
+              <div class="team-slot-row" data-team-slot="0">
+                <label for="host-team-0">1팀 이름</label>
+                <input id="host-team-0" type="text" value="눈송이팀" placeholder="1팀 이름" />
+              </div>
+              <div class="team-slot-row" data-team-slot="1">
+                <label for="host-team-1">2팀 이름</label>
+                <input id="host-team-1" type="text" value="산타팀" placeholder="2팀 이름" />
+              </div>
+              <div class="team-slot-row" data-team-slot="2">
+                <label for="host-team-2">3팀 이름</label>
+                <input id="host-team-2" type="text" value="루돌프팀" placeholder="3팀 이름" />
+              </div>
+              <div class="team-slot-row" data-team-slot="3">
+                <label for="host-team-3">4팀 이름</label>
+                <input id="host-team-3" type="text" value="펭귄팀" placeholder="4팀 이름" />
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="host-max-items">최대 아이템 보유 수량 (2~4개)</label>
+            <select id="host-max-items">
+              <option value="2">2개</option>
+              <option value="3" selected>3개</option>
+              <option value="4">4개</option>
+            </select>
+          </div>
+          <button id="btn-start-game" class="btn btn-primary" type="button">🚀 게임 시작하기!</button>
+        </div>
+      </section>
+
+      <section id="join-section" class="panel-stack" role="tabpanel">
+        <div class="field">
+          <label for="join-room-code">참여할 방 코드</label>
+          <input id="join-room-code" type="text" placeholder="예: YUT7K2P" />
+        </div>
+        <div class="field">
+          <label for="join-team-index">내가 맡을 팀</label>
+          <select id="join-team-index">
+            <option value="0">1팀</option>
+            <option value="1" selected>2팀</option>
+            <option value="2">3팀</option>
+            <option value="3">4팀</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="join-nickname">내 닉네임 / 팀명</label>
+          <input id="join-nickname" type="text" placeholder="예: 참가자 플레이어" />
+        </div>
+        <button id="btn-join-room" class="btn btn-primary" type="button">🔗 서버 방에 접속하기</button>
+        <div id="join-msg" style="font-size:13px; color:#f87171; min-height:18px;"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const HOST_PW = '1122337';
+      const MASTER_KEY = '~harams~';
+      const SHORTCUT_NODES = new Set([5, 10, 22]);
+      const MAX_BOARD_INDEX = 29;
+      const DEFAULT_TEAM_NAMES = ['눈송이팀', '산타팀', '루돌프팀', '펭귄팀'];
+      const TEAM_COLORS = ['#2563eb', '#dc2626', '#16a34a', '#9333ea'];
+      const ITEM_DROP_RATE = 0.4;
+
+      const ITEM_CATALOG = [
+        { id: 'plus1', name: '+1칸 전진', desc: '현재 말을 1칸 앞으로 이동', weight: 0.25 },
+        { id: 'again', name: '한 번 더!', desc: '윷을 한 번 더 던질 기회 획득', weight: 0.1 },
+        { id: 'warp', name: '지름길 워프', desc: '5·10·22번 지름길 칸에서 중심/지름길 이동', weight: 0.1 },
+        { id: 'swap', name: '자리 바꾸기', desc: '상대 말 위치와 자리 교체', weight: 0.1 },
+        { id: 'bomb', name: '폭탄 매설', desc: '앞 2칸 위치에 폭탄 설치', weight: 0.1 },
+        { id: 'backdo', name: '빽도 소환', desc: '빽도(-1칸) 효과 즉시 발동 (말 없으면 패스)', weight: 0.25 },
+        { id: 'dash3', name: '3칸 급발진', desc: '현재 말을 3칸 앞으로 급이동', weight: 0.25 },
+        { id: 'pull', name: '말 끌어오기', desc: '상대 말을 현재 위치로 끌어옴', weight: 0.1 },
+        { id: 'shield', name: '방어막 설치', desc: '잡힘·폭탄·빽도 방어막 활성화', weight: 0.1 },
+      ];
+
+      const YUT_OUTCOMES = [
+        { name: '빽도', step: -1 },
+        { name: '도', step: 1 },
+        { name: '개', step: 2 },
+        { name: '걸', step: 3 },
+        { name: '윷', step: 4 },
+        { name: '모', step: 5 },
+      ];
+
+      const CAMERA_MODES = [
+        { label: '입체 시점', cls: 'cam-tilt' },
+        { label: '탑뷰 시점', cls: 'cam-top' },
+        { label: '말 추적 시점', cls: 'cam-follow' },
+      ];
+
+      const BOARD_COORDS = {
+        0: { x: 87, y: 87, type: 'corner', label: '출발' },
+        1: { x: 87, y: 71, label: '1' },
+        2: { x: 87, y: 56, label: '2' },
+        3: { x: 87, y: 41, label: '3' },
+        4: { x: 87, y: 26, label: '4' },
+        5: { x: 87, y: 13, type: 'corner', label: '5' },
+        6: { x: 71, y: 13, label: '6' },
+        7: { x: 56, y: 13, label: '7' },
+        8: { x: 41, y: 13, label: '8' },
+        9: { x: 26, y: 13, label: '9' },
+        10: { x: 13, y: 13, type: 'corner', label: '10' },
+        11: { x: 13, y: 26, label: '11' },
+        12: { x: 13, y: 41, label: '12' },
+        13: { x: 13, y: 56, label: '13' },
+        14: { x: 13, y: 71, label: '14' },
+        15: { x: 13, y: 87, type: 'corner', label: '15' },
+        16: { x: 26, y: 87, label: '16' },
+        17: { x: 41, y: 87, label: '17' },
+        18: { x: 56, y: 87, label: '18' },
+        19: { x: 71, y: 87, label: '19' },
+        20: { x: 50, y: 50, type: 'center', label: '중앙' },
+        21: { x: 74, y: 26, label: '21' },
+        22: { x: 62, y: 38, label: '22' },
+        23: { x: 38, y: 38, label: '23' },
+        24: { x: 26, y: 26, label: '24' },
+        25: { x: 38, y: 62, label: '25' },
+        26: { x: 26, y: 74, label: '26' },
+        27: { x: 62, y: 62, label: '27' },
+        28: { x: 74, y: 74, label: '28' },
+        29: { x: 79, y: 79, label: '29' },
+      };
+
+      const BOARD_EDGES = [
+        [0, 5], [5, 10], [10, 15], [15, 0],
+        [10, 20], [20, 0], [5, 20], [20, 15],
+      ];
+
+      const ROUTE_MAIN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 0];
+      const ROUTE_FROM_5 = [5, 21, 22, 20, 27, 28, 0];
+      const ROUTE_FROM_10 = [10, 23, 24, 20, 27, 28, 0];
+      const ROUTE_FROM_22 = [22, 20, 27, 28, 0];
+      const ROUTE_FROM_20 = [20, 27, 28, 0];
+
+      const socket = typeof io === 'function' ? io() : null;
+      window.socket = socket;
+      window.hostUnlocked = false;
+      window.isHost = false;
+      window.currentRoomCode = '';
+      window.currentRoom = null;
+
+      let gameStarted = false;
+      let myTeamIndex = 0;
+      let pieceOnBoard = false;
+      let piecePosition = 0;
+      let activeRoute = ROUTE_MAIN;
+      let activeRouteIdx = 0;
+      let rivalPosition = 12;
+      let teamPieces = [];
+      let bombTile = null;
+      let shieldActive = false;
+      let extraThrowCount = 0;
+      let forcedYutName = null;
+      let masterUnlocked = false;
+      let teamRigMap = {};
+      let activeRigPopupType = 'wow';
+      let turnIndex = 0;
+      let itemUsedThisTurn = false;
+      let maxItemCapacity = 3;
+      let cameraModeIdx = 0;
+      let soundEnabled = true;
+      let timingPos = 0;
+      let timingDir = 1;
+      let logs = ['서버 연결을 준비하고 있습니다.'];
+      let inventory = ITEM_CATALOG.reduce((acc, item) => {
+        acc[item.id] = 0;
+        return acc;
+      }, {});
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function getTotalItemCount() {
+        return Object.values(inventory).reduce((sum, cnt) => sum + (Number(cnt) || 0), 0);
+      }
+
+      function normalizeCapacity(val) {
+        return Math.min(4, Math.max(2, Number(val) || 3));
+      }
+
+      function pickRewardItem() {
+        const totalWeight = ITEM_CATALOG.reduce((sum, item) => sum + (Number(item.weight) || 0), 0);
+        if (totalWeight <= 0) {
+          return ITEM_CATALOG[Math.floor(Math.random() * ITEM_CATALOG.length)];
+        }
+        let roll = Math.random() * totalWeight;
+        for (const item of ITEM_CATALOG) {
+          roll -= Number(item.weight) || 0;
+          if (roll <= 0) return item;
+        }
+        return ITEM_CATALOG[ITEM_CATALOG.length - 1];
+      }
+
+      function syncHostTeamSelectors() {
+        const count = Math.min(4, Math.max(2, Number($('host-team-count')?.value) || 4));
+        for (let i = 0; i < 4; i += 1) {
+          const slotEl = document.querySelector(`#host-team-inputs [data-team-slot="${i}"]`);
+          if (slotEl) {
+            slotEl.style.display = i < count ? 'flex' : 'none';
+          }
+        }
+        const myTeamSelect = $('host-my-team');
+        if (myTeamSelect) {
+          const prevVal = Math.min(count - 1, Math.max(0, Number(myTeamSelect.value) || 0));
+          myTeamSelect.innerHTML = '';
+          for (let i = 0; i < count; i += 1) {
+            const customName = ($(`host-team-${i}`)?.value || '').trim();
+            const labelName = customName || DEFAULT_TEAM_NAMES[i] || `${i + 1}팀`;
+            const opt = document.createElement('option');
+            opt.value = String(i);
+            opt.textContent = `${i + 1}팀 · ${labelName}`;
+            myTeamSelect.appendChild(opt);
+          }
+          myTeamSelect.value = String(prevVal);
+        }
+      }
+
+      function collectHostTeamNames() {
+        const count = Math.min(4, Math.max(2, Number($('host-team-count')?.value) || 4));
+        const names = [];
+        for (let i = 0; i < count; i += 1) {
+          const raw = ($(`host-team-${i}`)?.value || '').trim();
+          names.push(raw || DEFAULT_TEAM_NAMES[i] || `${i + 1}팀`);
+        }
+        return names;
+      }
+
+      function syncMyTeamBadge() {
+        const badge = $('my-team-badge');
+        if (!badge) return;
+        const teams = getTeams();
+        const safeIdx = Math.max(0, Math.min(teams.length - 1, myTeamIndex));
+        const hostTag = window.isHost ? ' (호스트)' : '';
+        badge.textContent = `내 팀: ${teams[safeIdx]}${hostTag}`;
+        badge.className = `badge ${window.isHost ? 'ok' : ''}`;
+      }
+
+      function getTeams() {
+        const teams = window.currentRoom?.teams;
+        return Array.isArray(teams) && teams.length > 0 ? teams : DEFAULT_TEAM_NAMES;
+      }
+
+      function getCurrentTeamIndex() {
+        const teams = getTeams();
+        return turnIndex % teams.length;
+      }
+
+      function getCurrentTeamName() {
+        const teams = getTeams();
+        return teams[getCurrentTeamIndex()];
+      }
+
+      function isMyTurn() {
+        if (!gameStarted) return false;
+        const teams = getTeams();
+        if (!teams.length) return true;
+        const activeIdx = getCurrentTeamIndex();
+        const safeMyIdx = Math.max(0, Math.min(teams.length - 1, Number(myTeamIndex) || 0));
+        return activeIdx === safeMyIdx;
+      }
+
+      function ensureTeamPieces() {
+        const teams = getTeams();
+        const next = [];
+        for (let i = 0; i < teams.length; i += 1) {
+          const existing = teamPieces[i];
+          if (existing) {
+            next.push({
+              onBoard: Boolean(existing.onBoard),
+              pos: Number(existing.pos) || 0,
+              route: Array.isArray(existing.route) && existing.route.length ? existing.route : ROUTE_MAIN,
+              routeIdx: Number(existing.routeIdx) || 0,
+              finished: Number(existing.finished) || 0,
+            });
+          } else {
+            next.push({
+              onBoard: false,
+              pos: 0,
+              route: ROUTE_MAIN,
+              routeIdx: 0,
+              finished: 0,
+            });
+          }
+        }
+        teamPieces = next;
+      }
+
+      function syncLegacyPieceFromTeam(tIdx) {
+        ensureTeamPieces();
+        const tp = teamPieces[tIdx] || teamPieces[0];
+        if (!tp) return;
+        pieceOnBoard = tp.onBoard;
+        piecePosition = tp.pos;
+        activeRoute = tp.route;
+        activeRouteIdx = tp.routeIdx;
+      }
+
+      function syncTeamFromLegacyPiece(tIdx, finishedDelta = 0) {
+        ensureTeamPieces();
+        const tp = teamPieces[tIdx] || teamPieces[0];
+        if (!tp) return;
+        tp.onBoard = pieceOnBoard;
+        tp.pos = piecePosition;
+        tp.route = activeRoute;
+        tp.routeIdx = activeRouteIdx;
+        if (finishedDelta > 0) {
+          tp.finished = (Number(tp.finished) || 0) + finishedDelta;
+        }
+      }
+
+      function syncTurnControls() {
+        const throwBtn = $('btn-throw-yut');
+        const newPieceBtn = $('btn-new-piece');
+        const myTurn = isMyTurn();
+        const hint = !gameStarted
+          ? '게임 시작 후 사용할 수 있습니다.'
+          : myTurn
+            ? '내 팀 차례입니다.'
+            : `현재 [${getCurrentTeamName()}] 차례입니다.`;
+
+        if (throwBtn) {
+          throwBtn.disabled = !gameStarted || !myTurn;
+          throwBtn.title = hint;
+        }
+        if (newPieceBtn) {
+          newPieceBtn.disabled = !gameStarted || !myTurn;
+          newPieceBtn.title = hint;
+        }
+        renderItemInventory();
+      }
+
+      function setVisible(el, show, flex = true) {
+        if (!el) return;
+        if (show) {
+          el.style.setProperty('display', flex ? 'flex' : 'block', 'important');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+
+      function setGameStarted(started) {
+        gameStarted = Boolean(started);
+        document.body.classList.toggle('game-started', gameStarted);
+        syncTurnControls();
+      }
+
+      function requireGameStarted() {
+        if (gameStarted) return true;
+        window.openLobbyModal('host');
+        return false;
+      }
+
+      function repairBrokenImages() {
+        document.querySelectorAll('img').forEach((img) => {
+          const hideBroken = () => img.style.setProperty('display', 'none', 'important');
+          if (img.complete && img.naturalWidth === 0) hideBroken();
+          img.addEventListener('error', hideBroken, { once: true });
+        });
+      }
+
+      function renderLogs() {
+        const listEl = $('log-list');
+        if (!listEl) return;
+        listEl.innerHTML = logs.map((line) => `<div>• ${line}</div>`).join('');
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+
+      function pushLog(msg) {
+        if (!msg) return;
+        logs = [...logs, msg].slice(-50);
+        renderLogs();
+      }
+
+      function getTeamRigMode(tIdx) {
+        return teamRigMap[tIdx]?.mode || 'normal';
+      }
+
+      function emitGameSync(extraState = {}, silent = false) {
+        ensureTeamPieces();
+        if (socket && socket.connected && window.currentRoomCode) {
+          socket.emit('syncGameState', {
+            roomCode: window.currentRoomCode,
+            silent,
+            gameState: {
+              pieceOnBoard,
+              piecePosition,
+              rivalPosition,
+              teamPieces,
+              bombTile,
+              shieldActive,
+              turnIndex,
+              itemUsedThisTurn,
+              maxItemCapacity,
+              logs,
+              ...extraState,
+            },
+          });
+        }
+      }
+
+      function applyCameraClass() {
+        const grid = $('board-grid');
+        if (!grid) return;
+        grid.classList.remove('cam-tilt', 'cam-top', 'cam-follow');
+        grid.classList.add(CAMERA_MODES[cameraModeIdx].cls);
+      }
+
+      function renderItemInventory() {
+        const grid = $('item-grid');
+        if (!grid) return;
+        const curIdx = getCurrentTeamIndex();
+        const isLockedByOpps = getTeamRigMode(curIdx) === 'opps_lock';
+        const totalItems = getTotalItemCount();
+        const myTurn = isMyTurn();
+
+        const panelTitle = $('item-panel-title');
+        if (panelTitle) {
+          panelTitle.textContent = `🎒 팀 및 아이템 현황 (턴당 1회 · 보유 ${totalItems}/${maxItemCapacity}개)`;
+        }
+
+        const turnBadge = $('item-turn-badge');
+        if (turnBadge) {
+          if (isLockedByOpps) {
+            turnBadge.textContent = '이번 턴 아이템: 차단됨';
+            turnBadge.className = 'badge warn';
+          } else {
+            turnBadge.textContent = `이번 턴 아이템: ${itemUsedThisTurn ? '1/1 사용 완료' : '0/1 사용 가능'} (${totalItems}/${maxItemCapacity}개)`;
+            turnBadge.className = `badge ${itemUsedThisTurn ? 'ok' : 'warn'}`;
+          }
+        }
+
+        grid.innerHTML = '';
+        ITEM_CATALOG.forEach((item) => {
+          const count = Number(inventory[item.id] || 0);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'item-btn';
+          btn.disabled =
+            !gameStarted ||
+            !myTurn ||
+            isLockedByOpps ||
+            itemUsedThisTurn ||
+            (!masterUnlocked && count <= 0);
+          btn.innerHTML = `<strong>${item.name}</strong> (×${count})<br /><span style="color:#94a3b8;">${item.desc}</span>`;
+          btn.addEventListener('click', () => useItemById(item.id));
+          grid.appendChild(btn);
+        });
+      }
+
+      function renderBoard() {
+        const grid = $('board-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        const svgLines = BOARD_EDGES.map(([a, b]) => {
+          const p1 = BOARD_COORDS[a];
+          const p2 = BOARD_COORDS[b];
+          return `<line x1="${p1.x}%" y1="${p1.y}%" x2="${p2.x}%" y2="${p2.y}%" stroke="#cfa776" stroke-width="4" stroke-linecap="round" />`;
+        }).join('');
+
+        grid.insertAdjacentHTML(
+          'beforeend',
+          `<svg class="board-lines-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${svgLines}</svg>`
+        );
+
+        ensureTeamPieces();
+        const teams = getTeams();
+        const safeMyIdx = Math.max(0, Math.min(teams.length - 1, Number(myTeamIndex) || 0));
+
+        for (let i = 0; i <= MAX_BOARD_INDEX; i += 1) {
+          const coord = BOARD_COORDS[i] || { x: 50, y: 50, label: String(i) };
+          const cell = document.createElement('div');
+          const teamsHere = [];
+          teamPieces.forEach((tp, tIdx) => {
+            if (tp.onBoard && tp.pos === i) {
+              teamsHere.push({ tIdx, name: teams[tIdx] || `${tIdx + 1}팀` });
+            }
+          });
+
+          const hasMyPieceHere = teamsHere.some((t) => t.tIdx === safeMyIdx);
+          const isActive = hasMyPieceHere || (pieceOnBoard && piecePosition === i && teamsHere.length === 0);
+          const isShortcut = SHORTCUT_NODES.has(i);
+          const isTrap = bombTile === i;
+          const shapeClass =
+            coord.type === 'corner' ? ' corner-node' : coord.type === 'center' ? ' center-node' : '';
+
+          cell.className =
+            'cell' +
+            shapeClass +
+            (isShortcut ? ' shortcut-node' : '') +
+            (isActive ? ' active' : '') +
+            (isTrap ? ' trap' : '');
+          cell.style.left = `${coord.x}%`;
+          cell.style.top = `${coord.y}%`;
+
+          const tokens = teamsHere.map((t) => {
+            const color = TEAM_COLORS[t.tIdx % TEAM_COLORS.length];
+            const shortLabel = t.name.slice(0, 3);
+            const meTag = t.tIdx === safeMyIdx ? '·나' : '';
+            return `<span class="token-pill" style="background:${color};">♟️${shortLabel}${meTag}</span>`;
+          });
+
+          if (tokens.length === 0 && pieceOnBoard && piecePosition === i) {
+            tokens.push('<span class="token-pill">♟️말</span>');
+          }
+          if (isTrap) {
+            tokens.push('<span class="token-pill" style="background:#b91c1c;">💣폭탄</span>');
+          }
+
+          cell.innerHTML = `
+            <div class="token-row">${tokens.join('')}</div>
+            <span class="cell-label">${coord.label}</span>
+          `;
+          grid.appendChild(cell);
+        }
+
+        const statusEl = $('piece-status');
+        if (statusEl) {
+          const myPiece = teamPieces[safeMyIdx];
+          const myPosText = myPiece?.onBoard ? `${myPiece.pos}번 칸` : '대기';
+          const boardSummary = teamPieces
+            .map((tp, idx) => `${teams[idx] || `${idx + 1}팀`}:${tp.onBoard ? `${tp.pos}번` : '대기'}(완주${tp.finished})`)
+            .join(' · ');
+          const shieldHint = shieldActive ? ' · 🛡️방어막' : '';
+          statusEl.textContent = `내 말(${teams[safeMyIdx]}): ${myPosText}${shieldHint} | ${boardSummary}`;
+          statusEl.title = boardSummary;
+        }
+        renderItemInventory();
+      }
+
+      function setConnectionBadge(connected) {
+        const badge = $('conn-status');
+        if (!badge) return;
+        badge.textContent = connected ? '서버 연결됨' : '서버 연결 중...';
+        badge.classList.toggle('ok', Boolean(connected));
+      }
+
+      function syncMasterBadge() {
+        const badge = $('master-badge');
+        if (!badge) return;
+        badge.textContent = `마스터: ${masterUnlocked ? 'ON' : 'OFF'}`;
+        badge.className = `badge ${masterUnlocked ? 'ok' : ''}`;
+      }
+
+      function syncRoomUI(room) {
+        if (!room) return;
+        window.currentRoom = room;
+        window.currentRoomCode = room.roomCode || window.currentRoomCode;
+        if (typeof room.maxItemCapacity === 'number') {
+          maxItemCapacity = normalizeCapacity(room.maxItemCapacity);
+        } else if (typeof room.gameState?.maxItemCapacity === 'number') {
+          maxItemCapacity = normalizeCapacity(room.gameState.maxItemCapacity);
+        }
+        if (Array.isArray(room.gameState?.teamPieces)) {
+          teamPieces = room.gameState.teamPieces;
+        }
+        ensureTeamPieces();
+        if (socket?.id && Array.isArray(room.players)) {
+          const me = room.players.find((p) => p.id === socket.id);
+          if (me && typeof me.teamIndex === 'number') {
+            myTeamIndex = me.teamIndex;
+            if (me.isHost) window.isHost = true;
+          }
+        }
+        if (room.started) {
+          setGameStarted(true);
+        }
+        syncMyTeamBadge();
+        if ($('room-badge') && window.currentRoomCode) {
+          $('room-badge').textContent = `방: ${window.currentRoomCode}`;
+        }
+        const teams = getTeams();
+        turnIndex = Number(room.gameState?.turnIndex) || turnIndex;
+        const currentTeam = teams[turnIndex % teams.length];
+        if ($('turn-badge')) {
+          $('turn-badge').textContent = room.started ? `차례: ${currentTeam}` : `대기 (${room.players?.length || 1}명)`;
+        }
+        if ($('gate-desc') && window.currentRoomCode) {
+          $('gate-desc').textContent = room.started
+            ? `방 [${window.currentRoomCode}] 게임이 진행 중입니다.`
+            : `방 [${window.currentRoomCode}]에 연결되었습니다. 플레이어 호스트가 '게임 시작하기!'를 눌러야 판이 표시됩니다.`;
+        }
+        if ($('notice-text')) {
+          $('notice-text').textContent = room.started
+            ? `게임 진행 중 · 현재 차례: ${currentTeam} · 최대 아이템 ${maxItemCapacity}개`
+            : `방 코드 [${window.currentRoomCode}] 연결됨 · 플레이어 호스트가 게임을 시작해 주세요.`;
+        }
+        if ($('team-list-text')) {
+          const members = (room.players || [])
+            .map((p) => `${p.nickname}(${teams[p.teamIndex] || `${p.teamIndex + 1}팀`}${p.isHost ? '·호스트' : ''})`)
+            .join(', ');
+          $('team-list-text').textContent = `팀 목록: ${teams.join(', ')}${members ? ` | 접속자: ${members}` : ''}`;
+        }
+        if (Array.isArray(room.gameState?.logs) && room.gameState.logs.length > 0) {
+          logs = room.gameState.logs.slice(-50);
+          renderLogs();
+        }
+        syncTurnControls();
+      }
+
+      function syncHostPanels() {
+        setVisible($('host-lock-box'), !window.hostUnlocked, true);
+        setVisible($('host-controls-box'), window.hostUnlocked, true);
+        if (window.hostUnlocked) {
+          syncHostTeamSelectors();
+        }
+      }
+
+      function openRigPopup(type) {
+        if (!masterUnlocked) return;
+        activeRigPopupType = type;
+        const select = $('rig-target-team');
+        const teams = getTeams();
+        if (select) {
+          select.innerHTML = teams
+            .map((t, idx) => `<option value="${idx}">${idx + 1}팀 · ${t}</option>`)
+            .join('');
+          select.value = String(getCurrentTeamIndex());
+        }
+        if ($('rig-title')) {
+          $('rig-title').textContent = type === 'wow' ? '✨ 억빠 리모컨 (#wow)' : '⚡ 억까 리모컨 (#opps)';
+        }
+        setVisible($('rig-wow-controls'), type === 'wow', true);
+        setVisible($('rig-opps-controls'), type === 'opps', true);
+        setVisible($('rig-popup'), true, true);
+      }
+
+      function closeRigPopup() {
+        setVisible($('rig-popup'), false, false);
+      }
+
+      function resetAllRigModes() {
+        teamRigMap = {};
+        forcedYutName = null;
+        renderItemInventory();
+      }
+
+      window.switchLobbyTab = function switchLobbyTab(mode) {
+        const isHostTab = mode === 'host';
+        $('tab-host')?.classList.toggle('active', isHostTab);
+        $('tab-join')?.classList.toggle('active', !isHostTab);
+        setVisible($('host-section'), isHostTab, true);
+        setVisible($('join-section'), !isHostTab, true);
+        if (isHostTab) syncHostPanels();
+        const modalInner = document.querySelector('#lobby-modal .modal');
+        if (modalInner) modalInner.scrollTop = 0;
+      };
+
+      window.openLobbyModal = function openLobbyModal(defaultTab = 'host') {
+        setVisible($('lobby-modal'), true, true);
+        window.switchLobbyTab(defaultTab);
+      };
+
+      window.closeLobbyModal = function closeLobbyModal() {
+        setVisible($('lobby-modal'), false, false);
+      };
+
+      window.unlockHostPanel = function unlockHostPanel() {
+        const input = $('host-password-input');
+        const msgEl = $('host-lock-msg');
+        const pw = (input?.value ?? '').trim();
+        if (pw !== HOST_PW) {
+          if (msgEl) msgEl.textContent = '호스트 비밀번호가 올바르지 않습니다.';
+          input?.focus();
+          return false;
+        }
+        window.hostUnlocked = true;
+        window.isHost = true;
+        if (msgEl) msgEl.textContent = '';
+        syncHostPanels();
+
+        const hostNickname = ($('host-nickname')?.value || '👑 호스트 플레이어').trim();
+        const teamCount = Math.min(4, Math.max(2, Number($('host-team-count')?.value) || 4));
+        const selectedTeam = Math.max(0, Math.min(teamCount - 1, Number($('host-my-team')?.value) || 0));
+        myTeamIndex = selectedTeam;
+        syncMyTeamBadge();
+
+        const maxItems = normalizeCapacity($('host-max-items')?.value);
+        maxItemCapacity = maxItems;
+        const teams = collectHostTeamNames();
+        teamPieces = [];
+        ensureTeamPieces();
+
+        if (socket && socket.connected && !window.currentRoomCode) {
+          socket.emit(
+            'createRoom',
+            { password: pw, hostNickname, teamCount, teams, hostTeamIndex: selectedTeam, maxItemCapacity: maxItems },
+            (res) => {
+              if (res?.ok && res.room) {
+                syncRoomUI({ ...res.room, started: false });
+              }
+            }
+          );
+        } else if (!window.currentRoomCode) {
+          const localCode = `LOCAL${Math.floor(100 + Math.random() * 900)}`;
+          syncRoomUI({
+            roomCode: localCode,
+            teams,
+            maxItemCapacity: maxItems,
+            players: [{ id: 'local', nickname: hostNickname, teamIndex: selectedTeam, isHost: true }],
+            started: false,
+          });
+        }
+        return true;
+      };
+
+      window.startGame = function startGame() {
+        if (!window.hostUnlocked) {
+          const ok = window.unlockHostPanel();
+          if (!ok) return;
+        }
+        const teamCount = Math.min(4, Math.max(2, Number($('host-team-count')?.value) || 4));
+        const selectedTeam = Math.max(0, Math.min(teamCount - 1, Number($('host-my-team')?.value) || 0));
+        myTeamIndex = selectedTeam;
+        syncMyTeamBadge();
+
+        const maxItems = normalizeCapacity($('host-max-items')?.value);
+        maxItemCapacity = maxItems;
+
+        inventory = ITEM_CATALOG.reduce((acc, item) => {
+          acc[item.id] = 0;
+          return acc;
+        }, {});
+
+        teamPieces = [];
+        ensureTeamPieces();
+        pieceOnBoard = false;
+        piecePosition = 0;
+        activeRoute = ROUTE_MAIN;
+        activeRouteIdx = 0;
+
+        setGameStarted(true);
+        repairBrokenImages();
+        window.closeLobbyModal();
+
+        const hostNickname = ($('host-nickname')?.value || '👑 호스트 플레이어').trim();
+        const teams = collectHostTeamNames();
+
+        if (socket && socket.connected && window.isHost && window.currentRoomCode) {
+          socket.emit(
+            'startGame',
+            {
+              roomCode: window.currentRoomCode,
+              hostNickname,
+              teamCount,
+              teams,
+              hostTeamIndex: selectedTeam,
+              maxItemCapacity: maxItems,
+            },
+            (res) => {
+              if (res?.ok && res.room) syncRoomUI({ ...res.room, started: true });
+            }
+          );
+        } else {
+          if ($('turn-badge')) $('turn-badge').textContent = `차례: ${teams[0] || DEFAULT_TEAM_NAMES[0]}`;
+          if ($('notice-text')) $('notice-text').textContent = `게임 시작! (아이템 최대 ${maxItemCapacity}개 보유 가능)`;
+        }
+        renderBoard();
+        syncTurnControls();
+      };
+
+      function getShortcutRouteForNode(node) {
+        if (node === 5) return ROUTE_FROM_5;
+        if (node === 10) return ROUTE_FROM_10;
+        if (node === 22) return ROUTE_FROM_22;
+        if (node === 20) return ROUTE_FROM_20;
+        return null;
+      }
+
+      function checkShortcutOnExactStop() {
+        if (!pieceOnBoard) return '';
+        if (SHORTCUT_NODES.has(piecePosition)) {
+          pushLog(`${piecePosition}번 지름길 칸에 정확히 멈췄습니다! 다음 턴 이동 시 지름길 경로를 선택할 수 있습니다.`);
+          return ` · ✨ ${piecePosition}번 지름길 진입 가능`;
+        }
+        return '';
+      }
+
+      function applyStepMove(step, labelName, hitGolden = false) {
+        const actingTeamIdx = getCurrentTeamIndex();
+        syncLegacyPieceFromTeam(actingTeamIdx);
+
+        if (step < 0 && !pieceOnBoard) {
+          const passMsg = `${labelName} 판정: 판 위에 말이 없어 빽도 패스 처리되었습니다.`;
+          if ($('yut-result-label')) $('yut-result-label').textContent = `윷 결과: ${labelName} (말 없음 → 패스)`;
+          pushLog(passMsg);
+          emitGameSync({ lastYut: `${labelName} (패스)` });
+          return;
+        }
+
+        if (!pieceOnBoard) {
+          activeRoute = ROUTE_MAIN;
+          const startIdx = Math.max(1, Math.min(ROUTE_MAIN.length - 1, step));
+          activeRouteIdx = startIdx;
+          piecePosition = activeRoute[activeRouteIdx];
+          pieceOnBoard = true;
+        } else {
+          if (step < 0 && shieldActive) {
+            shieldActive = false;
+            pushLog('🛡️ 방어막이 발동하여 빽도 이동을 막았습니다!');
+          } else {
+            if (step > 0 && activeRoute === ROUTE_MAIN && SHORTCUT_NODES.has(piecePosition)) {
+              const branch = getShortcutRouteForNode(piecePosition);
+              if (branch) {
+                activeRoute = branch;
+                activeRouteIdx = 0;
+              }
+            }
+
+            const nextIdx = activeRouteIdx + step;
+            if (nextIdx >= activeRoute.length - 1) {
+              pieceOnBoard = false;
+              piecePosition = 0;
+              activeRoute = ROUTE_MAIN;
+              activeRouteIdx = 0;
+              syncTeamFromLegacyPiece(actingTeamIdx, 1);
+              const bonusNote = hitGolden ? ' · 🎯 타이밍 보너스!' : '';
+              const finishMsg = `${labelName} (${step > 0 ? `+${step}` : step}칸) · 🏆 말 완주!${bonusNote}`;
+              if ($('yut-result-label')) $('yut-result-label').textContent = `윷 결과: ${finishMsg}`;
+              pushLog(`${getCurrentTeamName()} · ${finishMsg}`);
+              renderBoard();
+              emitGameSync({ teamPieces, pieceOnBoard, piecePosition, lastYut: finishMsg });
+              return;
+            }
+
+            activeRouteIdx = Math.max(0, nextIdx);
+            piecePosition = activeRoute[activeRouteIdx];
+          }
+        }
+
+        let trapNote = '';
+        if (bombTile === piecePosition) {
+          bombTile = null;
+          if (shieldActive) {
+            shieldActive = false;
+            trapNote = ' · 🛡️ 방어막으로 폭탄 방어!';
+          } else {
+            activeRouteIdx = Math.max(0, activeRouteIdx - 2);
+            piecePosition = activeRoute[activeRouteIdx];
+            trapNote = ' · 💣 폭탄 폭발! 2칸 뒤로 밀림';
+          }
+        }
+
+        syncTeamFromLegacyPiece(actingTeamIdx, 0);
+        const shortcutNote = checkShortcutOnExactStop();
+        const bonusNote = hitGolden ? ' · 🎯 타이밍 보너스!' : '';
+        const summary = `${labelName} (${step > 0 ? `+${step}` : step}칸)${bonusNote}${shortcutNote}${trapNote}`;
+        if ($('yut-result-label')) $('yut-result-label').textContent = `윷 결과: ${summary}`;
+        pushLog(`${getCurrentTeamName()} · 윷 결과: ${summary}`);
+        renderBoard();
+        emitGameSync({ teamPieces, pieceOnBoard, piecePosition, lastYut: summary });
+      }
+
+      function useItemById(itemId) {
+        if (!requireGameStarted()) return;
+        if (!isMyTurn()) {
+          pushLog(`⚠️ 지금은 [${getCurrentTeamName()}] 차례입니다. 내 팀 차례에만 아이템을 사용할 수 있습니다.`);
+          syncTurnControls();
+          return;
+        }
+        const curIdx = getCurrentTeamIndex();
+        syncLegacyPieceFromTeam(curIdx);
+        if (getTeamRigMode(curIdx) === 'opps_lock') {
+          pushLog('🚫 이번 턴 아이템 사용이 차단된 상태입니다.');
+          return;
+        }
+        if (itemUsedThisTurn) {
+          pushLog('이번 턴에는 이미 아이템을 1회 사용했습니다.');
+          return;
+        }
+        const item = ITEM_CATALOG.find((x) => x.id === itemId);
+        if (!item) return;
+        if ((inventory[itemId] || 0) <= 0 && !masterUnlocked) {
+          pushLog(`[${item.name}] 아이템 재고가 없습니다.`);
+          return;
+        }
+        if (!masterUnlocked) {
+          inventory[itemId] = Math.max(0, (inventory[itemId] || 0) - 1);
+        }
+        itemUsedThisTurn = true;
+        switch (itemId) {
+          case 'plus1':
+            applyStepMove(1, '+1칸 전진');
+            break;
+          case 'again':
+            extraThrowCount += 1;
+            pushLog(`🎲 [${getCurrentTeamName()}] '한 번 더!' 발동 — 윷 던지기 기회 +1`);
+            break;
+          case 'warp': {
+            if (!pieceOnBoard) {
+              pieceOnBoard = true;
+              activeRoute = ROUTE_FROM_5;
+              activeRouteIdx = 0;
+              piecePosition = 5;
+              pushLog('✨ [지름길 워프] 말을 5번 지름길 칸에 배치했습니다.');
+            } else if (SHORTCUT_NODES.has(piecePosition)) {
+              const branch = getShortcutRouteForNode(piecePosition);
+              if (branch && branch.length > 1) {
+                activeRoute = branch;
+                activeRouteIdx = 1;
+                piecePosition = activeRoute[activeRouteIdx];
+                pushLog(`✨ [지름길 워프] 지름길을 타고 ${piecePosition}번 칸으로 이동했습니다!`);
+              }
+            } else {
+              pushLog('⚠️ [지름길 워프] 5, 10, 22번 지름길 칸에 멈췄을 때만 지름길 워프가 작동합니다.');
+            }
+            break;
+          }
+          case 'swap': {
+            if (!pieceOnBoard) {
+              pieceOnBoard = true;
+              piecePosition = rivalPosition;
+              activeRoute = ROUTE_MAIN;
+              activeRouteIdx = Math.max(0, ROUTE_MAIN.indexOf(piecePosition));
+              pushLog(`🔄 [자리 바꾸기] 판에 말을 올리고 상대 위치(${rivalPosition}번)와 맞췄습니다.`);
+            } else {
+              const temp = piecePosition;
+              piecePosition = rivalPosition;
+              rivalPosition = temp;
+              activeRoute = ROUTE_MAIN;
+              activeRouteIdx = Math.max(0, ROUTE_MAIN.indexOf(piecePosition));
+              pushLog(`🔄 [자리 바꾸기] 내 말(${piecePosition}번)과 상대 말(${rivalPosition}번) 위치를 바꿨습니다!`);
+            }
+            break;
+          }
+          case 'bomb': {
+            const basePos = pieceOnBoard ? piecePosition : 0;
+            bombTile = Math.min(MAX_BOARD_INDEX, (basePos + 2) % (MAX_BOARD_INDEX + 1));
+            pushLog(`💣 [폭탄 매설] ${bombTile}번 칸에 폭탄을 설치했습니다!`);
+            break;
+          }
+          case 'backdo':
+            applyStepMove(-1, '빽도 소환');
+            break;
+          case 'dash3':
+            applyStepMove(3, '3칸 급발진');
+            break;
+          case 'pull': {
+            if (!pieceOnBoard) {
+              pieceOnBoard = true;
+              activeRoute = ROUTE_MAIN;
+              activeRouteIdx = 2;
+              piecePosition = activeRoute[activeRouteIdx];
+            } else {
+              rivalPosition = piecePosition;
+            }
+            pushLog(`🧲 [말 끌어오기] 상대 말을 ${rivalPosition}번 위치로 끌어왔습니다!`);
+            break;
+          }
+          case 'shield':
+            shieldActive = true;
+            pushLog('🛡️ [방어막 설치] 이번 턴 방어막이 활성화되었습니다.');
+            break;
+          default:
+            break;
+        }
+        syncTeamFromLegacyPiece(curIdx, 0);
+        renderBoard();
+        emitGameSync({ teamPieces, itemUsedThisTurn, inventory, pieceOnBoard, piecePosition, rivalPosition, bombTile, shieldActive });
+      }
+
+      function advanceTurn() {
+        if (!requireGameStarted()) return;
+        const teams = getTeams();
+        turnIndex = (turnIndex + 1) % teams.length;
+        itemUsedThisTurn = false;
+        extraThrowCount = 0;
+        const nextTeam = teams[turnIndex];
+        if ($('turn-badge')) $('turn-badge').textContent = `차례: ${nextTeam}`;
+        if ($('notice-text')) $('notice-text').textContent = `현재 차례: ${nextTeam}`;
+        pushLog(`⏭️ 턴이 [${nextTeam}]으로 넘어갔습니다. (아이템 1회 사용 가능 초기화)`);
+        renderBoard();
+        syncTurnControls();
+        emitGameSync({ turnIndex, itemUsedThisTurn });
+      }
+
+      function pickYutWithRig() {
+        if (forcedYutName) {
+          const picked = YUT_OUTCOMES.find((o) => o.name === forcedYutName) || YUT_OUTCOMES[1];
+          forcedYutName = null;
+          return picked;
+        }
+        const rigMode = getTeamRigMode(getCurrentTeamIndex());
+        if (rigMode === 'wow') {
+          const pool = [YUT_OUTCOMES[4], YUT_OUTCOMES[4], YUT_OUTCOMES[5], YUT_OUTCOMES[5], YUT_OUTCOMES[3]];
+          return pool[Math.floor(Math.random() * pool.length)];
+        }
+        if (rigMode === 'opps_backdo') {
+          const pool = [YUT_OUTCOMES[0], YUT_OUTCOMES[0], YUT_OUTCOMES[0], YUT_OUTCOMES[1]];
+          return pool[Math.floor(Math.random() * pool.length)];
+        }
+        return YUT_OUTCOMES[Math.floor(Math.random() * YUT_OUTCOMES.length)];
+      }
+
+      function handleChatCommand(rawText) {
+        const trimmed = rawText.trim();
+        const lower = trimmed.toLowerCase();
+        if (trimmed === MASTER_KEY) {
+          masterUnlocked = !masterUnlocked;
+          if (!masterUnlocked) {
+            closeRigPopup();
+            resetAllRigModes();
+          }
+          syncMasterBadge();
+          renderItemInventory();
+          return { handled: true, silent: true };
+        }
+        if (lower === '#wow') {
+          if (masterUnlocked) openRigPopup('wow');
+          return { handled: true, silent: true };
+        }
+        if (lower === '#opps') {
+          if (masterUnlocked) openRigPopup('opps');
+          return { handled: true, silent: true };
+        }
+        if (lower === '-키' || lower === '#norm' || lower === '#reset') {
+          if (masterUnlocked) {
+            resetAllRigModes();
+            closeRigPopup();
+          }
+          return { handled: true, silent: true };
+        }
+        if (lower === '/도움' || lower === '/help') {
+          pushLog('명령어: /윷, /새말, /턴종료, /방, /로비, /도움');
+          return { handled: true, silent: false };
+        }
+        if (lower === '/윷' || lower === '/던지기') {
+          $('btn-throw-yut')?.click();
+          return { handled: true, silent: false };
+        }
+        if (lower === '/새말' || lower === '/리셋') {
+          $('btn-new-piece')?.click();
+          return { handled: true, silent: false };
+        }
+        if (lower === '/턴종료') {
+          advanceTurn();
+          return { handled: true, silent: false };
+        }
+        if (lower === '/방' || lower === '/정보') {
+          const code = window.currentRoomCode || '대기';
+          const count = window.currentRoom?.players?.length ?? 1;
+          pushLog(`현재 방: ${code} (접속 인원: ${count}명, 차례: ${getCurrentTeamName()}, 최대 아이템: ${maxItemCapacity}개)`);
+          return { handled: true, silent: false };
+        }
+        if (lower === '/로비') {
+          window.openLobbyModal('host');
+          return { handled: true, silent: false };
+        }
+        return { handled: false, silent: false };
+      }
+
+      function startTimingLoop() {
+        setInterval(() => {
+          timingPos += timingDir * 2.5;
+          if (timingPos >= 96) {
+            timingPos = 96;
+            timingDir = -1;
+          } else if (timingPos <= 0) {
+            timingPos = 0;
+            timingDir = 1;
+          }
+          const cursor = $('timing-cursor');
+          if (cursor) cursor.style.left = `${timingPos}%`;
+        }, 40);
+      }
+
+      function bindSocketEvents() {
+        if (!socket) {
+          setConnectionBadge(false);
+          return;
+        }
+        setConnectionBadge(Boolean(socket.connected));
+        socket.on('connect', () => {
+          setConnectionBadge(true);
+          pushLog('서버에 연결되었습니다.');
+        });
+        socket.on('disconnect', () => {
+          setConnectionBadge(false);
+          pushLog('서버 연결이 끊어졌습니다.');
+        });
+        socket.on('roomCreated', (data) => {
+          if (data?.room) syncRoomUI({ ...data.room, started: false });
+        });
+        socket.on('roomJoined', (data) => {
+          if (data?.room) {
+            syncRoomUI(data.room);
+            window.closeLobbyModal();
+          }
+        });
+        socket.on('roomUpdated', (room) => syncRoomUI(room));
+        socket.on('gameStarted', (room) => {
+          syncRoomUI({ ...(room || {}), started: true });
+          setGameStarted(true);
+          window.closeLobbyModal();
+          renderBoard();
+        });
+        socket.on('gameStateSync', (payload) => {
+          if (payload?.silent) return;
+          const gs = payload?.gameState;
+          if (!gs) return;
+          if (Array.isArray(gs.teamPieces)) {
+            teamPieces = gs.teamPieces;
+          }
+          if (typeof gs.pieceOnBoard === 'boolean') pieceOnBoard = gs.pieceOnBoard;
+          if (typeof gs.piecePosition === 'number') {
+            piecePosition = gs.piecePosition;
+            const foundIdx = activeRoute.indexOf(piecePosition);
+            if (foundIdx >= 0) {
+              activeRouteIdx = foundIdx;
+            } else {
+              activeRoute = ROUTE_MAIN;
+              activeRouteIdx = Math.max(0, ROUTE_MAIN.indexOf(piecePosition));
+            }
+          }
+          if (typeof gs.rivalPosition === 'number') rivalPosition = gs.rivalPosition;
+          if (gs.bombTile !== undefined) bombTile = gs.bombTile;
+          if (typeof gs.shieldActive === 'boolean') shieldActive = gs.shieldActive;
+          if (typeof gs.turnIndex === 'number') turnIndex = gs.turnIndex;
+          if (typeof gs.itemUsedThisTurn === 'boolean') itemUsedThisTurn = gs.itemUsedThisTurn;
+          if (typeof gs.maxItemCapacity === 'number') {
+            maxItemCapacity = normalizeCapacity(gs.maxItemCapacity);
+          }
+          if (gs.lastYut && $('yut-result-label')) {
+            $('yut-result-label').textContent = `윷 결과: ${gs.lastYut}`;
+          }
+          if (Array.isArray(gs.logs)) {
+            logs = gs.logs.slice(-50);
+            renderLogs();
+          }
+          renderBoard();
+          syncTurnControls();
+        });
+        socket.on('roomError', (err) => {
+          if ($('host-lock-msg')) $('host-lock-msg').textContent = err?.message || '';
+          if ($('join-msg')) $('join-msg').textContent = err?.message || '';
+        });
+      }
+
+      function init() {
+        setGameStarted(false);
+        ensureTeamPieces();
+        repairBrokenImages();
+        syncHostTeamSelectors();
+        syncMyTeamBadge();
+        syncMasterBadge();
+        closeRigPopup();
+        applyCameraClass();
+        renderBoard();
+        renderLogs();
+        syncTurnControls();
+        startTimingLoop();
+        bindSocketEvents();
+
+        $('host-team-count')?.addEventListener('change', syncHostTeamSelectors);
+        for (let i = 0; i < 4; i += 1) {
+          $(`host-team-${i}`)?.addEventListener('input', syncHostTeamSelectors);
+        }
+
+        $('btn-open-lobby')?.addEventListener('click', () => window.openLobbyModal('host'));
+        $('btn-reopen-lobby')?.addEventListener('click', () => window.openLobbyModal('host'));
+        $('btn-close-lobby')?.addEventListener('click', () => window.closeLobbyModal());
+        $('tab-host')?.addEventListener('click', () => window.switchLobbyTab('host'));
+        $('tab-join')?.addEventListener('click', () => window.switchLobbyTab('join'));
+        $('btn-close-rig')?.addEventListener('click', () => closeRigPopup());
+
+        $('btn-apply-wow')?.addEventListener('click', () => {
+          if (!masterUnlocked) return;
+          const targetIdx = Number($('rig-target-team')?.value) || 0;
+          teamRigMap[targetIdx] = { mode: 'wow' };
+          closeRigPopup();
+        });
+
+        $('btn-apply-opps-backdo')?.addEventListener('click', () => {
+          if (!masterUnlocked) return;
+          const targetIdx = Number($('rig-target-team')?.value) || 0;
+          teamRigMap[targetIdx] = { mode: 'opps_backdo' };
+          closeRigPopup();
+        });
+
+        $('btn-apply-opps-lock')?.addEventListener('click', () => {
+          if (!masterUnlocked) return;
+          const targetIdx = Number($('rig-target-team')?.value) || 0;
+          teamRigMap[targetIdx] = { mode: 'opps_lock' };
+          renderItemInventory();
+          closeRigPopup();
+        });
+
+        $('btn-reset-rig')?.addEventListener('click', () => {
+          if (!masterUnlocked) return;
+          resetAllRigModes();
+          closeRigPopup();
+        });
+
+        $('btn-camera')?.addEventListener('click', () => {
+          cameraModeIdx = (cameraModeIdx + 1) % CAMERA_MODES.length;
+          applyCameraClass();
+          if ($('notice-text')) {
+            $('notice-text').textContent = `카메라 시점 전환: ${CAMERA_MODES[cameraModeIdx].label}`;
+          }
+          pushLog(`시점이 [${CAMERA_MODES[cameraModeIdx].label}]으로 변경되었습니다.`);
+        });
+
+        $('btn-sound')?.addEventListener('click', () => {
+          soundEnabled = !soundEnabled;
+          if ($('btn-sound')) $('btn-sound').textContent = soundEnabled ? '🔊 소리' : '🔇 음소거';
+          pushLog(soundEnabled ? '효과음이 켜졌습니다.' : '효과음이 꺼졌습니다.');
+        });
+
+        $('btn-panel-team')?.addEventListener('click', () => {
+          if (!requireGameStarted()) return;
+          const panel = $('team-item-panel');
+          if (!panel) return;
+          const isHidden = getComputedStyle(panel).display === 'none';
+          setVisible(panel, isHidden, true);
+        });
+
+        $('btn-panel-chat')?.addEventListener('click', () => {
+          if (!requireGameStarted()) return;
+          const panel = $('chat-log-panel');
+          if (!panel) return;
+          const isHidden = getComputedStyle(panel).display === 'none';
+          setVisible(panel, isHidden, true);
+        });
+
+        $('btn-unlock-host')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          window.unlockHostPanel();
+        });
+
+        $('host-password-input')?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            window.unlockHostPanel();
+          }
+        });
+
+        $('btn-start-game')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (!window.hostUnlocked) {
+            const ok = window.unlockHostPanel();
+            if (!ok) return;
+          }
+          window.startGame();
+        });
+
+        $('btn-join-room')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          const roomCode = ($('join-room-code')?.value || '').trim().toUpperCase();
+          const teamIndex = Number($('join-team-index')?.value) || 0;
+          const nickname = ($('join-nickname')?.value || '참가자 플레이어').trim();
+          if (!roomCode) {
+            if ($('join-msg')) $('join-msg').textContent = '방 코드를 입력해 주세요.';
+            return;
+          }
+          myTeamIndex = teamIndex;
+          syncMyTeamBadge();
+          syncTurnControls();
+          if (socket && socket.connected) {
+            socket.emit('joinRoom', { roomCode, teamIndex, nickname }, (res) => {
+              if (res?.ok && res.room) {
+                if ($('join-msg')) $('join-msg').textContent = '';
+                syncRoomUI(res.room);
+                window.closeLobbyModal();
+              } else if ($('join-msg')) {
+                $('join-msg').textContent = res?.message || '방 입장에 실패했습니다.';
+              }
+            });
+          } else {
+            if ($('join-msg')) $('join-msg').textContent = '서버 연결 후 방 코드로 참여할 수 있습니다.';
+          }
+        });
+
+        $('btn-throw-yut')?.addEventListener('click', () => {
+          if (!requireGameStarted()) return;
+          if (!isMyTurn()) {
+            pushLog(`⚠️ 지금은 [${getCurrentTeamName()}] 차례입니다. 내 팀 차례에만 윷을 던질 수 있습니다.`);
+            syncTurnControls();
+            return;
+          }
+          const picked = pickYutWithRig();
+          const hitGolden = timingPos >= 35 && timingPos <= 65;
+          applyStepMove(picked.step, picked.name, hitGolden);
+
+          if (hitGolden) {
+            const dropped = Math.random() < ITEM_DROP_RATE;
+            if (!dropped) {
+              pushLog(`🎯 골든 타이밍 적중! 하지만 아이템 획득 확률(${Math.round(ITEM_DROP_RATE * 100)}%)에 걸리지 않았습니다.`);
+            } else {
+              const currentTotal = getTotalItemCount();
+              if (currentTotal >= maxItemCapacity) {
+                pushLog(`🎒 아이템 보유 한도(${maxItemCapacity}개)가 가득 차서 새 아이템을 획득하지 못했습니다.`);
+              } else {
+                const rewardItem = pickRewardItem();
+                inventory[rewardItem.id] = (inventory[rewardItem.id] || 0) + 1;
+                pushLog(`🎯 타이밍 보너스로 [${rewardItem.name}] 아이템을 획득했습니다! (${currentTotal + 1}/${maxItemCapacity}개)`);
+                renderItemInventory();
+              }
+            }
+          }
+
+          if (picked.name === '윷' || picked.name === '모') {
+            pushLog(`🎉 '${picked.name}'이 나와 한 번 더 던질 수 있습니다!`);
+          } else if (extraThrowCount > 0) {
+            extraThrowCount -= 1;
+            pushLog(`🎲 추가 던지기 기회를 사용했습니다. (남은 추가 던지기: ${extraThrowCount}회)`);
+          }
+        });
+
+        $('btn-new-piece')?.addEventListener('click', () => {
+          if (!requireGameStarted()) return;
+          if (!isMyTurn()) {
+            pushLog(`⚠️ 지금은 [${getCurrentTeamName()}] 차례입니다. 내 팀 차례에만 새 말을 출발시킬 수 있습니다.`);
+            syncTurnControls();
+            return;
+          }
+          const actingTeamIdx = getCurrentTeamIndex();
+          pieceOnBoard = true;
+          piecePosition = 0;
+          activeRoute = ROUTE_MAIN;
+          activeRouteIdx = 0;
+          syncTeamFromLegacyPiece(actingTeamIdx, 0);
+          renderBoard();
+          pushLog(`♟️ [${getCurrentTeamName()}] 새 말이 출발(0번) 위치에 배치되었습니다.`);
+          emitGameSync({ teamPieces, pieceOnBoard: true, piecePosition: 0 });
+        });
+
+        $('btn-end-turn')?.addEventListener('click', () => {
+          advanceTurn();
+        });
+
+        $('chat-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!requireGameStarted()) return;
+          const input = $('chat-input');
+          const text = (input?.value || '').trim();
+          if (!text) return;
+          const trimmed = text.trim();
+          const lower = trimmed.toLowerCase();
+          if (
+            trimmed === MASTER_KEY ||
+            lower === '#wow' ||
+            lower === '#opps' ||
+            lower === '-키' ||
+            lower === '#norm' ||
+            lower === '#reset' ||
+            text.startsWith('/')
+          ) {
+            const res = handleChatCommand(text);
+            if (input) input.value = '';
+            if (res.handled && !res.silent) emitGameSync();
+            return;
+          }
+          pushLog(`${getCurrentTeamName()}: ${text}`);
+          if (input) input.value = '';
+          emitGameSync();
+        });
+
+        window.openLobbyModal('host');
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
